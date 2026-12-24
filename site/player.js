@@ -1,10 +1,13 @@
 // One moving orbit on two canvases: the whole path (still) and the bodies with their fresh trails (live). On the cover there is only the
 // live one, and the path glows faintly behind the bodies. sphere: the same motion on the sphere of shapes (scope.js). hide: paths only.
+// grip: a finger is on the drawing. rest: seconds until the sphere turns by itself again
 import { draw, symmetry, EDITION } from "./paint.js"; import { Scope } from "./scope.js";
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export class Player {
-  constructor(still, live, on) { Object.assign(this, { still, live, on, run: !calm.matches, f: 0, scope: new Scope(), sphere: false, lines: false, held: false, hide: false, spin: !calm.matches }); }
+  constructor(still, live, on) { Object.assign(this, { still, live, on, run: !calm.matches, f: 0, scope: new Scope(), sphere: false, lines: false, held: false, hide: false, grip: false, rest: 0, pull: 0 }); }
+  reset(lines) { Object.assign(this, { run: !calm.matches, sphere: false, lines, hide: false, grip: false, rest: 0, pull: 0 }); this.scope.home(); }
   load(tr, sym, n, edition) { Object.assign(this, { tr, sym, edition, f: 0, pace: 7 + .42 * n }); if (!this.cover) this.scope.load(tr); this.fit(); }      // pace: seconds for one period
+  wipe() { for (const c of [this.still, this.live]) c.getContext("2d").clearRect(0, 0, c.width, c.height); }
   fit() {
     if (!this.tr) return; const d = this.d = Math.min(2, devicePixelRatio || 1), w = this.live.clientWidth, h = this.live.clientHeight; if (!w) return;
     for (const c of [this.still, this.live]) if (c && (c.width !== Math.round(w * d) || c.height !== Math.round(h * d))) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
@@ -17,7 +20,7 @@ export class Player {
     const c = this.still.getContext("2d"); c.clearRect(0, 0, this.still.width, this.still.height); if (this.sphere) return this.scope.still(c);
     if (this.lines) symmetry(c, this.sym, this.x, this.y, this.half, this.edition, this.d); draw(c, this.tr, this.x, this.y, this.half, this.edition, this.d);
   }
-  turn(x, y) { this.spin = false; this.scope.turn(x, y); this.base(); this.frame(); }
+  turn(x, y) { this.rest = 3; this.pull = 0; this.scope.turn(x, y); this.base(); this.frame(); }
   at(f) { const t = this.tr, T = f * t.T; let a = 0, b = t.n - 1; while (b - a > 1) { const m = (a + b) >> 1; t.t[m] <= T ? a = m : b = m; } const g = (T - t.t[a]) / (t.t[b] - t.t[a] || 1), o = new Array(6); for (let i = 0; i < 6; i++) o[i] = t.p[6 * a + i] * (1 - g) + t.p[6 * b + i] * g; return [a, o]; }
   frame() {
     const c = this.live.getContext("2d"), { tr: t, d, x, y } = this, k = this.half / t.size, ed = this.cover ? "night" : this.edition, e = EDITION[ed], night = ed === "night", [n, now] = this.at(this.f); c.clearRect(0, 0, this.live.width, this.live.height);
@@ -39,7 +42,7 @@ export class Player {
     if (this.id || !this.tr) return; let last = performance.now();
     const go = now => {
       const s = Math.min(.05, (now - last) / 1000); last = now; const moves = this.run && !this.held; if (moves) { this.f = (this.f + s / this.pace) % 1; this.on.time?.(this.f); }
-      const turns = moves && this.sphere && this.spin && !this.cover; if (turns) { this.scope.yaw += s * .12; this.base(); } if (moves) this.frame(); this.id = requestAnimationFrame(go);
+      if (moves && this.sphere && !this.cover && !this.grip && !calm.matches && (this.rest -= s) <= 0) { this.pull = Math.min(1, this.pull + s); this.scope.yaw += s * .12 * this.pull; this.base(); } if (moves) this.frame(); this.id = requestAnimationFrame(go);
     }; this.id = requestAnimationFrame(go);
   }
   stop() { cancelAnimationFrame(this.id); this.id = 0; }

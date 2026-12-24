@@ -32,20 +32,24 @@ const val = (c, h) => { let s = c[ORD]; for (let j = ORD - 1; j >= 0; j--) s = s
 const der = (c, h) => { let s = ORD * c[ORD]; for (let j = ORD - 1; j >= 1; j--) s = s * h + j * c[j]; return s; };
 const area = h => val(Y[0], h) * val(Y[3], h) - val(Y[1], h) * val(Y[2], h);
 
-/** From one stored state over `count` syzygies. emit(t, ux, uy, vx, vy) gets `sub` points per step. Returns { t, s } at the last one. */
+const rise = h => { const [a, b, c, d] = Y; return der(a, h) * val(d, h) + val(a, h) * der(d, h) - der(b, h) * val(c, h) - val(b, h) * der(c, h); };
+/** where |area| is smallest between two points at which it falls and rises again */
+const dip = (lo, hi, sign) => { for (let b = 0; b < 40; b++) { const c = (lo + hi) / 2; if (rise(c) * sign < 0) lo = c; else hi = c; } return (lo + hi) / 2; };
+
+/** From one stored state over `count` syzygies. emit(t, ux, uy, vx, vy) gets `sub` points per step. Returns { t, s } at the last one.
+ *  The area of the triangle changes its sign at a syzygy. Two of them can lie between two points; then the area has a dip there */
 export function run(x, count, sub, emit) {
   let s = [x[0], 0, x[1], 0, x[2], x[3], x[4], x[5]], t = 0, left = count, sign = 0, guard = 0;
   while (left > 0 && guard++ < 200000) {
-    const h = series(s); let end = h, prev = 0, hit = false;
+    const h = series(s); let end = h, prev = 0, was = rise(0), hit = false; if (!sign) sign = Math.sign(was);
     for (let m = 1; m <= sub; m++) {
-      const g = h * m / sub, w = Math.sign(area(g));
+      const g = h * m / sub, w = Math.sign(area(g)), now = rise(g); let from = prev;
+      const cross = (to, v) => { sign = v; if (!--left) { let lo = from, hi = to; for (let b = 0; b < 60; b++) { const c = (lo + hi) / 2; if (Math.sign(area(c)) === v) hi = c; else lo = c; } end = hi; hit = true; } from = to; };
       if (!sign) sign = w;
-      else if (w && w !== sign) {
-        sign = w; left--;
-        if (!left) { let lo = prev, hi = g; for (let b = 0; b < 60; b++) { const c = (lo + hi) / 2; if (Math.sign(area(c)) === w) hi = c; else lo = c; } end = hi; hit = true; }
-      }
+      else if (w && w !== sign) cross(g, w);
+      else if (w && was * sign < 0 && now * sign > 0) { const c = dip(prev, g, sign); if (area(c) * sign < 0) { cross(c, -sign); if (!hit) cross(g, w); } }
       if (hit) { emit(t + end, val(Y[0], end), val(Y[1], end), val(Y[2], end), val(Y[3], end)); break; }
-      emit(t + g, val(Y[0], g), val(Y[1], g), val(Y[2], g), val(Y[3], g)); prev = g;
+      emit(t + g, val(Y[0], g), val(Y[1], g), val(Y[2], g), val(Y[3], g)); prev = g; was = now;
     }
     s = [0, 1, 2, 3].map(i => val(Y[i], end)).concat([0, 1, 2, 3].map(i => der(Y[i], end))); t += end;
   }

@@ -8,7 +8,8 @@ for (let lo = 0; lo < 180; lo += 30) WEB.push(circle(k => [Math.cos(k * 5 * D) *
 const EQUATOR = circle(k => [Math.cos(k * 5 * D), Math.sin(k * 5 * D), 0]);
 
 export class Scope {
-  constructor() { this.yaw = -.6; this.pit = .42; }
+  constructor() { this.home(); }
+  home() { this.yaw = -.6; this.pit = .42; }
   load(tr) {                                     // the path on the sphere; points closer than half a degree are left out, so that it can turn smoothly
     const out = []; let a = null; for (let k = 0; k < tr.n; k++) { const s = shape(tr.p, k); if (a && k < tr.n - 1 && Math.abs(s[0] - a[0]) + Math.abs(s[1] - a[1]) + Math.abs(s[2] - a[2]) < .009) continue; out.push(...s); a = s; }
     this.path = Float32Array.from(out); this.tr = tr;

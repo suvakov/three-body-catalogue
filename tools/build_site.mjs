@@ -10,7 +10,7 @@ import fs from "fs"; import path from "path"; import zlib from "zlib"; import re
 import { encode, decode, columns, axes, code, group, nameOf, nearCode, hash, H1, H2, BLOCK, METHODS, SWAPS, T_STEP, L_STEP, P0, FIELDS } from "../site/columns.js";
 const [, , dir, refFile, share = "1/1", outDir] = process.argv, [K, N] = share.split("/").map(Number), out = outDir || path.join(path.dirname(fileURLToPath(import.meta.url)), "../site/data");
 const names = fs.readdirSync(dir).map(f => /^rows_(\d+)\.jsonl\.gz$/.exec(f)?.[1]).filter(Boolean).sort(), time = f => fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0, done = n => time(`${out}/v${n}.cols.bin`) >= time(`${dir}/rows_${n}.jsonl.gz`);
-const COVER = ["6.19p7-D7s-70-1", "4.4p1-D2c-30", "0p1-D7c-42-10"], KEY = "4.4p1-D2c-6", WIDTH = FIELDS.reduce((a, f) => a + f[1], 0); fs.mkdirSync(out, { recursive: true });
+const COVER = ["6.19p7-D7s-70-1", "4.4p5-D2c-30", "0p1-D7c-42-10"], KEY = "4.4p1-D2c-6", WIDTH = FIELDS.reduce((a, f) => a + f[1], 0); fs.mkdirSync(out, { recursive: true });
 
 async function volume(n) {
   const v = `${out}/v${n}`, c = {}, put = (k, x) => (c[k] = c[k] || []).push(x), num = [], bad = [], ids = [], given = [], sizes = [], full = fs.openSync(v + ".full.part", "w"); let block = [], worst = 0, tight = 0, states = 0;

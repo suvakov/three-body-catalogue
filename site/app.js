@@ -1,10 +1,10 @@
 import { index, N, C, volumes, volOf, have, load, loadAll, orbit, full, name, find } from "./store.js"; import { axes, group, METHODS, T_STEP, P0 } from "./columns.js"; import { fresh, active, select, shuffle, symName, symSet, symRead } from "./filter.js";
 import { trace } from "./orbit.js"; import { draw } from "./paint.js"; import { Player } from "./player.js";
 const $ = i => document.getElementById(i), root = document.documentElement, num = n => n.toLocaleString("en"), minus = s => String(s).replace("-", "−"), esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), dots = () => Math.min(2, devicePixelRatio || 1);
-const keep = { get: k => { try { return localStorage.getItem("tbc-" + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("tbc-" + k, v); } catch { } } }, icon = i => `<svg><use href="#i-${i}"/></svg>`;
-let edition = keep.get("edition") || "paper", lines = keep.get("lines") === "1", shown = null;                 // shown: numbers of the chosen orbits, null = all in order of period
+const icon = i => `<svg><use href="#i-${i}"/></svg>`;
+let edition = "paper", lines = true, form = "txt", shown = null;      // nothing is remembered, every visit starts like this. shown: numbers of the chosen orbits, null = all in order of period
 const total = () => shown ? shown.length : N, nth = k => shown ? shown[k] : k, place = i => shown ? shown.indexOf(i) : i, T = i => C.T[i] * T_STEP, path = i => C.flag[i] & 3, stable = i => (C.flag[i] >> 2 & 3) === 1, sym = i => ({ g: C.g[i], h: C.h[i], axes: axes(C.g[i], C.ax[i]) });
-$("have").textContent = `${num(N)} orbits`;
+const ALL = 1578139; $("have").textContent = `${num(N)} orbits`; if (N >= ALL) $("part").textContent = "Complete edition";
 
 // ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue
 const lead = index.cover[Math.floor(Date.now() / 864e5) % index.cover.length], sky = new Player(null, $("sky"), {});
@@ -12,7 +12,7 @@ sky.cover = true; sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").oncl
 new IntersectionObserver(e => { if (e[0].isIntersecting && cur < 0) sky.start(); else sky.stop(); }).observe($("cover"));
 
 // ---------- plates: only the ones on the screen exist
-const plates = $("plates"), SIZES = [128, 190, 330]; let cur = -1, size = +(keep.get("size") ?? 1), cols = 2, cell = 190, first = -1, last = -1; const live = new Map(), spare = [], CAP = () => size ? 36 : 18;
+const plates = $("plates"), SIZES = [128, 190, 330]; let cur = -1, size = 1, cols = 2, cell = 190, first = -1, last = -1; const live = new Map(), spare = [], CAP = () => size ? 36 : 18;
 const crew = Array.from({ length: Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 2)) }, () => { const w = new Worker("worker.js", { type: "module" }); w.idle = true; w.onmessage = e => { w.idle = true; hang(e.data.key, e.data.map); feed(); }; return w; });
 let queue = []; const seen = new Map();                                            // finished drawings, the latest 160
 function hang(key, map) { seen.set(key, map); if (seen.size > 160) { const k = seen.keys().next().value; seen.get(k).close(); seen.delete(k); } for (const p of live.values()) if (p.key === key) show(p, map); }
@@ -42,10 +42,10 @@ function follow() {
   const was = shift; if (r <= 0) shift = 0; else if (r >= page() - innerHeight - 1) shift = tall() - page(); else if (Math.abs(step) > 5 * innerHeight) shift = toList(r) - r;
   if (shift !== was) live.forEach(hangAt); clearTimeout(rest); rest = setTimeout(() => { const Y = scrollY - top0() + shift; if (cur < 0 && Y > 0 && Math.abs(toPage(Y) - Y + shift) > 6e4) seekTo(Y); }, 250);
 }
-function seekTo(Y) { const r = tall() > LIMIT && Y > 0 ? toPage(Y) : Y; shift = Y - r; wasAt = r; scrollTo(0, r + top0()); wasAt = scrollY - top0(); shift = tall() > LIMIT ? Y - wasAt : 0; live.forEach(hangAt); scroll(); }
+function seekTo(Y) { const r = tall() > LIMIT && Y > 0 ? toPage(Y) : Y; shift = Y - r; wasAt = r; scrollTo(0, r + top0()); wasAt = scrollY - top0(); rested = scrollY; shift = tall() > LIMIT ? Y - wasAt : 0; live.forEach(hangAt); scroll(); }
 function lay(fresh) {
   const w = plates.clientWidth, c = Math.max(size === 2 ? 1 : 2, Math.round(w / SIZES[size])); if (c !== cols || Math.abs(w / c - cell) > .01) fresh = true;
-  cols = c; cell = w / c; document.body.classList.toggle("small", size === 0); plates.style.height = page() + "px"; if (fresh) { first = last = -1; for (const [k, p] of live) { p.b.hidden = true; spare.push(p); live.delete(k); } queue = []; } scroll();
+  cols = c; cell = w / c; document.body.classList.toggle("small", size === 0); plates.style.height = page() + "px"; rested = scrollY; if (fresh) { first = last = -1; for (const [k, p] of live) { p.b.hidden = true; spare.push(p); live.delete(k); } queue = []; } scroll();
 }
 function scroll() {
   follow(); $("dock").classList.toggle("away", cur >= 0 || scrollY < innerHeight * .5); const h = cell + CAP(), y = scrollY - top0() + shift, a = Math.max(0, Math.floor((y - h) / h)) * cols, b = Math.min(total(), Math.ceil((y + innerHeight + h) / h) * cols);
@@ -53,7 +53,11 @@ function scroll() {
   for (const [k, p] of live) if (k < a || k >= b) { p.b.hidden = true; spare.push(p); live.delete(k); }
   queue = queue.filter(p => live.get(p.at) === p); for (let k = a; k < b; k++) if (!live.has(k)) plate(k); feed();
 }
-addEventListener("scroll", scroll, { passive: true }); new ResizeObserver(() => lay()).observe(plates);
+addEventListener("scroll", () => { scroll(); retract(); }, { passive: true });
+// Whatever is open goes away when the page is scrolled by hand. rested: where the page was put last, by the program or before a panel opened. On a touch screen the
+// keyboard may move the page while somebody types into the filter
+let rested = 0; function retract() { if (cur >= 0 || !picked && !which || Math.abs(scrollY - rested) < 40 || document.activeElement?.tagName === "INPUT" && matchMedia("(pointer: coarse)").matches) return; if (picked) pick(""); if (which) shut(); }
+ new ResizeObserver(() => lay()).observe(plates);
 
 // ---------- choosing
 let F = fresh(), order = "T", down = false, turn = 0, told = () => { };
@@ -68,7 +72,7 @@ async function choose() {
   if (grows) apply(note()); else settle(note());                                   // in order of period the first results are already right; any other order needs all volumes
   try { await loadAll(() => { if (my === turn && missing()) grows ? apply(note()) : settle(note()); }); if (my === turn) apply(); } catch { if (my === turn) { lost(); apply(); } }
 }
-const toBook = () => { if (scrollY > $("book").offsetTop || scrollY < innerHeight * .5) { shift = wasAt = 0; scrollTo(0, $("book").offsetTop); lay(true); } };
+const toBook = () => { if (scrollY > $("book").offsetTop || scrollY < innerHeight * .5) { shift = wasAt = 0; scrollTo(0, $("book").offsetTop); lay(true); rested = scrollY; } };
 const chips = (k, list) => `<div class="chips" data-k="${k}">${list.map(([v, t, u]) => `<button data-v="${v}" aria-pressed="${F[k] === v}" class="${F[k] === v ? "on" : ""}">${t}${u ? `<small>${u}</small>` : ""}</button>`).join("")}</div>`;
 const grid = x => `<div class="grid">${[0, 1].map(k => Array.from({ length: 11 }, (_, n) => { const v = n + 11 * k; return `<button data-s="${v}" data-x="${x}"${x && !v ? " disabled" : ""}>${symName(v)}</button>`; }).join("") + `<button data-s="${symSet(k, 0, x)}" data-x="${x}">All ${"CD"[k]}</button>`).join("")}</div>`, FIELD = ["sym", "symx"];
 function filterPanel() {
@@ -124,11 +128,11 @@ function picker() {
   }
   if (had) box.querySelector(`[data-${had[0]}="${had[1]}"]`)?.focus();
 }
-function pick(name) { if (name && which) shut(); picked = name; $("pick").hidden = !name; $("pick").setAttribute("aria-label", name === "paths" ? "Shared path" : "Symmetry"); for (const d of ["paths", "group"]) $("dock").querySelector(`[data-do=${d}]`).setAttribute("aria-expanded", d === name); if (name) picker(); }
+function pick(name) { if (name && which) shut(); picked = name; rested = scrollY; $("pick").hidden = !name; $("pick").setAttribute("aria-label", name === "paths" ? "Shared path" : "Symmetry"); for (const d of ["paths", "group"]) $("dock").querySelector(`[data-do=${d}]`).setAttribute("aria-expanded", d === name); if (name) picker(); }
 
 // ---------- panels
 let which = "";
-function panel(html, name) { pick(""); const same = which === name && !$("panel").hidden; $("in").innerHTML = html; $("panel").hidden = false; if (!same) { $("panel").style.animation = "none"; $("panel").offsetWidth; $("panel").style.animation = ""; $("panel").scrollTop = 0; } which = name; beside(); marks(); }
+function panel(html, name) { pick(""); rested = scrollY; const same = which === name && !$("panel").hidden; $("in").innerHTML = html; $("panel").hidden = false; if (!same) { $("panel").style.animation = "none"; $("panel").offsetWidth; $("panel").style.animation = ""; $("panel").scrollTop = 0; } which = name; beside(); marks(); }
 function shut() { $("panel").hidden = true; which = ""; told = () => { }; beside(); marks(); }
 function beside() { document.body.classList.toggle("paneled", !$("panel").hidden); $("view").classList.toggle("beside", which === "facts"); $("panel").classList.toggle("low", which === "facts"); P.under = which === "facts" && innerWidth < 800 ? innerHeight * .56 + 6 : 0; if (cur >= 0) P.fit(); }
 function marks() { document.querySelectorAll("button[data-do]").forEach(b => { const d = b.dataset.do; if (d !== "paths" && d !== "group") b.classList.toggle("on", d === which || d === "sphere" && P.sphere || d === "axis" && P.lines || d === "lines" && lines); }); }
@@ -149,7 +153,7 @@ async function route() {
   const at = place(i), nav = (d, k) => $("view").querySelector(`[data-do=${d}]`).disabled = at < 0 || at + k < 0 || at + k >= total(); nav("prev", -1); nav("next", 1);
   if (which === "facts") facts(); else if (which) shut(); try { const o = await orbit(i); if (cur === i) { P.load(trace(o, 8), sym(i), C.n[i], edition); play(P.run); marks(); } } catch { lost(); }
 }
-function close() { if (cur < 0) return; const i = cur; cur = -1; P.stop(); $("view").hidden = true; document.body.style.overflow = ""; document.title = "Three-Body Catalogue"; if (which) shut(); const at = place(i); if (at >= 0) { const h = cell + CAP(), y = Math.floor(at / cols) * h, v = scrollY - top0() + shift; if (v > y || v + innerHeight < y + h + 150) seekTo(Math.max(0, y - innerHeight * .25)); } if (scrollY < innerHeight * .5) sky.start(); scroll(); }
+function close() { if (cur < 0) return; const i = cur; cur = -1; P.reset(lines); play(P.run); P.stop(); P.wipe(); marks(); $("view").hidden = true; document.body.style.overflow = ""; document.title = "Three-Body Catalogue"; if (which) shut(); const at = place(i); if (at >= 0) { const h = cell + CAP(), y = Math.floor(at / cols) * h, v = scrollY - top0() + shift; if (v > y || v + innerHeight < y + h + 150) seekTo(Math.max(0, y - innerHeight * .25)); } if (scrollY < innerHeight * .5) sky.start(); scroll(); }
 const leave = () => history.state?.in ? (leaving = true, history.back()) : (history.replaceState(null, "", location.pathname + location.search), route());
 const step = d => { const at = place(cur); if (at >= 0 && at + d >= 0 && at + d < total()) go(nth(at + d), false).catch(lost); };
 // one button goes round: moving, stopped, bodies hidden. It shows what the next press does
@@ -177,15 +181,15 @@ async function facts() {
     <h4>Initial condition</h4><div class="ic"><pre id="ic" tabindex="0" aria-label="Initial condition, ${o.digits} digits"></pre><div class="bar" role="group" aria-label="Format">${Object.keys(FORM).map(k => `<button data-form="${k}" aria-label="${FORMNAME[k]}" title="${FORMNAME[k]}">${icon(k)}<span>${FORMNAME[k]}</span></button>`).join("")}<button id="c-start" aria-label="Copy the initial condition" title="Copy">${icon("copy")}</button></div></div>
     <p class="hint">${o.digits} digits; the box scrolls sideways. Masses 1, G = 1, energy −1. All three bodies start on the x axis, and body 3 follows from the centre of mass at rest. After one period the orbit is back to within ${(+o.closing_error).toExponential(0).replace(/e-(\d+)/, " × 10<sup>−$1</sup>")}.</p>
     <div class="acts"><button id="c-link">Copy link</button></div>`, "facts");
-  let form = FORM[keep.get("form")] ? keep.get("form") : "txt"; const fill = () => { $("ic").textContent = FORM[form](o); $("ic").scrollLeft = 0; $("in").querySelectorAll("[data-form]").forEach(b => { b.classList.toggle("on", b.dataset.form === form); b.setAttribute("aria-pressed", b.dataset.form === form); }); }; fill();
-  $("in").querySelectorAll("[data-form]").forEach(b => b.onclick = () => { form = b.dataset.form; keep.set("form", form); fill(); });
+  const fill = () => { $("ic").textContent = FORM[form](o); $("ic").scrollLeft = 0; $("in").querySelectorAll("[data-form]").forEach(b => { b.classList.toggle("on", b.dataset.form === form); b.setAttribute("aria-pressed", b.dataset.form === form); }); }; fill();
+  $("in").querySelectorAll("[data-form]").forEach(b => b.onclick = () => { form = b.dataset.form; fill(); });
   $("c-start").onclick = async () => { if (await copy(FORM[form](o) + "\n", FORMNAME[form])) { const u = $("c-start")?.querySelector("use"); u?.setAttribute("href", "#i-done"); setTimeout(() => u?.setAttribute("href", "#i-copy"), 1500); } }; $("c-link").onclick = () => copy(location.href, "Link");
 }
 $("time").oninput = e => { P.held = true; if (P.hide) play(false); P.seek(e.target.value / 1000); }; $("time").onchange = () => P.held = false;
 { // on the drawing: swipe to the next orbit, or turn the sphere
-  let a = null; const c = $("still"); c.onpointerdown = e => { a = [e.clientX, e.clientY, e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); };
+  let a = null; const c = $("still"); c.onpointerdown = e => { a = [e.clientX, e.clientY, e.clientX, e.clientY]; P.grip = true; c.setPointerCapture(e.pointerId); };
   c.onpointermove = e => { if (!a) return; if (P.sphere && Math.hypot(e.clientX - a[0], e.clientY - a[1]) > 3) P.turn(e.clientX - a[2], e.clientY - a[3]); a[2] = e.clientX; a[3] = e.clientY; };
-  c.onpointerup = e => { if (!a) return; const x = e.clientX - a[0], y = e.clientY - a[1]; a = null; if (Math.hypot(x, y) < 6) { which ? shut() : play(!P.run); return; } if (P.sphere) return; if (Math.abs(x) > 50 && Math.abs(x) > 1.5 * Math.abs(y)) step(x < 0 ? 1 : -1); else if (y > 90 && y > 1.5 * Math.abs(x)) leave(); }; c.onpointercancel = () => a = null; }
+  c.onpointerup = e => { if (!a) return; P.grip = false; const x = e.clientX - a[0], y = e.clientY - a[1]; a = null; if (Math.hypot(x, y) < 6) { which ? shut() : play(!P.run); return; } if (P.sphere) return; if (Math.abs(x) > 50 && Math.abs(x) > 1.5 * Math.abs(y)) step(x < 0 ? 1 : -1); else if (y > 90 && y > 1.5 * Math.abs(x)) leave(); }; c.onpointercancel = () => { a = null; P.grip = false; }; }
 
 // ---------- info
 function aboutPanel() {
@@ -204,20 +208,20 @@ function aboutPanel() {
     <h4>One orbit</h4>
     ${row("pause", "Pause, Hide, Play", "is one button. The bodies move, then stop, then disappear so that only the paths stay. A tap on the drawing stops and starts them.")}${row("sphere", "Shape", "shows how the triangle of the three bodies changes its shape, see below.")}${row("axis", "Symmetry", "draws the axes and turns.")}${row("sheet", "Details", "has all numbers and the initial condition.")}
     <p>Swipe sideways for the next orbit, and down to go back.</p>
-    <h4>The sphere of shapes</h4><p>Every point of the sphere is one shape of the triangle, whatever its size and direction. On the <b>equator</b> the bodies are in line. At the two <b>poles</b>, marked by small triangles, all sides are equal. The balls in two colours are collisions of these two bodies, which an orbit here never reaches. The rings are Euler points, where the body of that colour is halfway between the others. Each half of a ball looks towards the ring of its own colour.</p><p>The line is the orbit and the large dot the present shape. Below you see the bodies on their orbit in real space, and the three sides of their triangle. Drag to turn the sphere.</p>
+    <h4>The sphere of shapes</h4><p>Every point of the sphere is one shape of the triangle, whatever its size and direction. On the <b>equator</b> the bodies are in line. At the two <b>poles</b>, marked by small triangles, all sides are equal. The balls in two colours are collisions of these two bodies, which an orbit here never reaches. The rings are Euler points, where the body of that colour is halfway between the others. Each half of a ball looks towards the ring of its own colour.</p><p>The line is the orbit and the large dot the present shape. Below you see the bodies on their orbit in real space, and the three sides of their triangle. Drag to turn the sphere; after a few seconds it turns by itself again. Pause stops it.</p>
     <h4>Initial condition</h4><p>The icons on the left choose text, JSON, CSV or Python; the one on the right copies. Errors grow quickly along most orbits, so calculate with more digits than are given. With ordinary 16-digit numbers most orbits do not close.</p>
     <h4>Names</h4><p>A <b>syzygy</b> is a moment when the three bodies are in line. <b>4.4p1-D2c-6</b> says: word 4.4 to the power 1, symmetry D2, choreography (c; s for semi), 6 syzygies. A last number, if there is one, tells orbits apart that share all this. <b>Details</b> explains the name of every orbit in this way.</p>
-    <p>All numbers use masses 1, G = 1 and energy −1.</p><p>This is a first draft with ${num(N)} orbits. The full catalogue will hold 1,578,139. Names can still change.</p><p style="color:var(--soft)">Style after the Whole Earth Catalog, 1968.</p>`, "about");
+    <p>All numbers use masses 1, G = 1 and energy −1.</p><p>${N < ALL ? `This is a first draft with ${num(N)} orbits. The full catalogue will hold ${num(ALL)}.` : `This is a first draft with all ${num(N)} orbits.`} Names can still change.</p><p style="color:var(--soft)">Style after the Whole Earth Catalog, 1968.</p>`, "about");
   const c = $("k1"), d = dots(); c.width = c.height = 92 * d; draw(c.getContext("2d"), trace(index.key, 5), 46 * d, 46 * d, 42 * d, edition, d);
 }
 
 // ---------- buttons
 const DO = {
-  size() { size = (size + 1) % 3; keep.set("size", size); const top = Math.max(0, first), inBook = scrollY > $("book").offsetTop + 60; lay(true); if (inBook) seekTo(Math.floor(top / cols) * (cell + CAP())); },
+  size() { size = (size + 1) % 3; const top = Math.max(0, first), inBook = scrollY > $("book").offsetTop + 60; lay(true); if (inBook) seekTo(Math.floor(top / cols) * (cell + CAP())); },
   filter: () => which === "filter" ? shut() : filterPanel(), sort: () => which === "sort" ? shut() : sortPanel(), paths: () => pick(picked === "paths" ? "" : "paths"), group: () => pick(picked === "group" ? "" : "group"),
-  lines() { lines = !lines; keep.set("lines", lines ? 1 : 0); P.lines = lines; marks(); lay(true); toast(lines ? "Symmetry shown" : "Symmetry hidden"); },
-  night() { dress(edition === "night" ? "paper" : "night"); keep.set("edition", edition); lay(true); if (which === "about") aboutPanel(); }, prev: () => step(-1), next: () => step(1), play: () => P.run ? play(false) : P.hide ? play(true) : play(false, true),
-  sphere() { P.sphere = !P.sphere; marks(); P.fit(); }, axis() { P.lines = !P.lines; marks(); P.fit(); if (P.lines && C.g[cur] === 2) toast("This orbit has no symmetry"); }, facts: () => which === "facts" ? shut() : facts(),
+  lines() { lines = !lines; P.lines = lines; marks(); lay(true); toast(lines ? "Symmetry shown" : "Symmetry hidden"); },
+  night() { dress(edition === "night" ? "paper" : "night"); lay(true); if (which === "about") aboutPanel(); }, prev: () => step(-1), next: () => step(1), play: () => P.run ? play(false) : P.hide ? play(true) : play(false, true),
+  sphere() { P.sphere = !P.sphere; P.rest = 0; marks(); P.fit(); }, axis() { P.lines = !P.lines; marks(); P.fit(); if (P.lines && C.g[cur] === 2) toast("This orbit has no symmetry"); }, facts: () => which === "facts" ? shut() : facts(),
 };
 document.querySelectorAll("button[data-do]").forEach(b => b.onclick = () => DO[b.dataset.do]());
 function dress(e) { edition = e; root.dataset.edition = e; $("night").setAttribute("aria-pressed", e === "night"); marks(); }
