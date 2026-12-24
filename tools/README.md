@@ -1,6 +1,6 @@
 # Notes on the web page
 
-`build_site.mjs` and `pack.mjs` turn the orbits into the compact files in `site/data/`. GitHub Actions puts `site/` online after every push to `main`.
+`build_site.mjs` and `pack.mjs` turn the orbits into the compact files in `site/data/`. GitHub Actions puts `site/` online after every push to `main`. Before that, `stamp.mjs` adds the version to the address of every file, so a browser never mixes a new page with stored files of an old one.
 
 To see the page on your own computer, run `node tools/serve.mjs 8143` in the main folder and open http://localhost:8143/. Opening `index.html` as a file does not work.
 
