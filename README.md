@@ -33,9 +33,9 @@ The builder works through one volume at a time and keeps finished ones, so it ca
 - Line widths follow the figures of the paper: they fall with the length of the whole path, and in open orbits a line swells where the body is slow (`paint.js`).
 - Symmetry lines: dashed if every body keeps its own path, dotted if bodies are exchanged. The sphere of shapes is in `scope.js`, everything that moves in `player.js`.
 - The page calls the column `symmetry_bodies` "Symmetry" and the column `symmetry` "Symmetry with exchange" (the one in the name). They are two filters; C1 with exchange is not offered.
+- `p` and `q` of the rotation p/q are the columns `rotation` and `shape_periods`. The filter "First published in" lists the references that have orbits here; `index.json` holds their numbers.
 - Opening an orbit adds one step to the browser's history, going on to others replaces it, so one press closes.
 - Paper edition: three inks that multiply, printed slightly beside each other. Night edition: three lights that add up. A path shared by all three bodies turns nearly black, or white.
-- "Check it yourself" (`check.js`) opens SageMathCell with a program for the orbit, solved there by TIDES. The program goes to that public site only when somebody follows the link. Plain Python would be too slow there for about two thirds of the new orbits (estimate from 28 random ones). Two traps: Sage replaces `round` by one with 16 digits, and TIDES can lose its last output point by rounding, which looks like an orbit that does not close; so the program asks for half a point more and takes point N.
 
 ## Licence
 

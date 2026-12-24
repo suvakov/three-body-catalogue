@@ -1,9 +1,9 @@
 // The columns of a volume (vNN.cols.bin, gzipped): what sorting, filtering and captions need, about 13 bytes per orbit. Used by the page and by
 // tools/build_site.mjs. One typed array after the other; T is stored as steps from orbit to orbit, and 4-byte numbers byte by byte, which
 // gzip likes. Names and symmetry axes are not stored: they follow from the numbers here.
-export const FIELDS = [["T", 4], ["num", 4], ["L", 2], ["near", 2], ["len", 2], ["power", 2], ["rank", 2], ["n", 2], ["q", 2], ["g", 2], ["h", 2], ["s", 2], ["flag", 1], ["method", 1], ["ref", 1], ["ax", 1]];
-export const T_STEP = 1e-5, L_STEP = 1 / 16000, BLOCK = 64, METHODS = ["joining", "cutting", "symmetry", "continuation", "special start", "direct search", "strong potential"], SWAPS = ["", "12", "13", "23"];
-// T: period / T_STEP; L: rounded up, so 0 means exactly 0; near: closest approach as nearCode; len, num: number of the root word; g, h: symmetry of the picture
+export const FIELDS = [["T", 4], ["num", 4], ["L", 2], ["near", 2], ["len", 2], ["power", 2], ["rank", 2], ["n", 2], ["q", 2], ["p", 2], ["g", 2], ["h", 2], ["s", 2], ["flag", 1], ["method", 1], ["ref", 1], ["ax", 1]];
+export const T_STEP = 1e-5, L_STEP = 1 / 16000, BLOCK = 64, METHODS = ["joining", "cutting", "symmetry", "continuation", "special start", "direct search", "strong potential"], SWAPS = ["", "12", "13", "23"], P0 = 32768;
+// T: period / T_STEP; L: rounded up, so 0 means exactly 0; near: closest approach as nearCode; len, num: number of the root word; q: how often the shape repeats; p: turns in one period, plus P0; g, h: symmetry of the picture
 // with and without exchange of bodies, 2 n + (1 with axes); s: stored states; flag: shared path 0-2 | stability 0-2 << 2 | free fall 16 | Euler 32 | very close passes 64
 // method: one bit each; ax: exchange (SWAPS) on the upright axis | on the next one << 2
 export const nearCode = d => Math.max(0, Math.min(65535, Math.round((4 - Math.log2(d)) * 1400))), nearValue = c => 2 ** (4 - c / 1400);
@@ -19,7 +19,7 @@ export function encode(c, sizes) {               // c: plain arrays of these fie
 export function decode(u, n, C, at) {
   let p = 0; for (const [f, b] of FIELDS) { const d = C[f]; if (b === 4) for (let i = 0; i < n; i++) d[at + i] = u[p + i] + u[p + n + i] * 256 + u[p + 2 * n + i] * 65536 + u[p + 3 * n + i] * 16777216; else if (b === 2) for (let i = 0; i < n; i++) d[at + i] = u[p + 2 * i] | u[p + 2 * i + 1] << 8; else d.set(u.subarray(p, p + n), at); p += n * b; }
   for (let i = 1; i < n; i++) C.T[at + i] += C.T[at + i - 1];
-  return new Uint32Array(u.slice(p).buffer);
+  return new Uint32Array(Uint8Array.from(u.subarray(p)).buffer);
 }
 export const columns = N => Object.fromEntries(FIELDS.map(([f, b]) => [f, new (b === 4 ? Uint32Array : b === 2 ? Uint16Array : Uint8Array)(N)]));
 
