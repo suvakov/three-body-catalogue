@@ -1,6 +1,12 @@
 # Three-Body Catalogue
 
-**See the orbits move: https://suvakov.github.io/three-body-catalogue/**
+**Publication**
+
+- "A catalogue of over a million periodic orbits of the planar three-body problem", Milovan Šuvakov, arXiv, in preparation
+
+**Web catalogue: https://suvakov.github.io/three-body-catalogue/**
+
+<a href="https://suvakov.github.io/three-body-catalogue/"><img src="docs/cover.png" width="320" alt="Front page of the Three-Body Catalogue: an orbit drawn by three glowing bodies. Opens the web catalogue"></a>
 
 Periodic orbits of three bodies with equal masses that attract each other by gravity and move in a plane. After one period every body is back at its start, with its own velocity. None of these orbits has a collision.
 
