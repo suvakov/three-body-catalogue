@@ -194,7 +194,7 @@ $("time").oninput = e => { P.held = true; if (P.hide) play(false); P.seek(e.targ
 // ---------- info
 function aboutPanel() {
   const row = (i, h, t) => `<div class="how">${icon(i)}<p><b>${h}</b> ${t}</p></div>`;
-  panel(`<h3>Info</h3><p>Three equal masses attract each other by gravity and move in a plane. Almost always the motion is chaotic. The orbits collected here are the exceptions: after one period every body is back at its start, and everything repeats.</p>
+  panel(`<h3>Info</h3><p class="repo">Data and tools on GitHub:<br><a href="https://github.com/suvakov/three-body-catalogue" target="_blank" rel="noopener">github.com/suvakov/three-body-catalogue</a></p><p>Three equal masses attract each other by gravity and move in a plane. Almost always the motion is chaotic. The orbits collected here are the exceptions: after one period every body is back at its start, and everything repeats.</p>
     <div class="key"><canvas id="k1"></canvas><p style="margin:0">Each body has its own ink. Where paths overlap, the inks mix. When all three bodies share one path, it prints nearly black. A line is thicker where the body is slow.</p></div>
     <h4>The bar of the catalogue: view</h4>
     ${row("size", "Size", "changes the size of the pictures.")}${row("sort", "Sort", "puts them in order of period, syzygies, angular momentum or closest approach, or shuffles them.")}${row("axis", "Symmetry", "draws the symmetry of every picture.")}${row("night", "Night", "at the top changes to light on black.")}
