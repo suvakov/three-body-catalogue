@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), root = document.documentElement, num 
 const icon = i => `<svg><use href="#i-${i}"/></svg>`;
 let edition = "paper", lines = true, form = "txt", shown = null;      // nothing is remembered, every visit starts like this. shown: numbers of the chosen orbits, null = all in order of period
 const total = () => shown ? shown.length : N, nth = k => shown ? shown[k] : k, place = i => shown ? shown.indexOf(i) : i, T = i => C.T[i] * T_STEP, path = i => C.flag[i] & 3, stable = i => (C.flag[i] >> 2 & 3) === 1, sym = i => ({ g: C.g[i], h: C.h[i], axes: axes(C.g[i], C.ax[i]) });
-const ALL = 1578139; $("have").textContent = `${num(N)} orbits`; if (N >= ALL) $("part").textContent = "Complete edition";
+const ALL = 1578139, OLD = index.references.reduce((a, r) => a + (r[3] || 0), 0); $("part").textContent = N < ALL ? "Sample of" : `${num(N - OLD)} new`; $("have").textContent = N < ALL ? `${num(N)} orbits` : `${num(OLD)} known`;      // OLD: published before
 
 // ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue
 const lead = index.cover[Math.floor(Date.now() / 864e5) % index.cover.length], sky = new Player(null, $("sky"), {});
@@ -211,7 +211,7 @@ function aboutPanel() {
     <h4>The sphere of shapes</h4><p>Every point of the sphere is one shape of the triangle, whatever its size and direction. On the <b>equator</b> the bodies are in line. At the two <b>poles</b>, marked by small triangles, all sides are equal. The balls in two colours are collisions of these two bodies, which an orbit here never reaches. The rings are Euler points, where the body of that colour is halfway between the others. Each half of a ball looks towards the ring of its own colour.</p><p>The line is the orbit and the large dot the present shape. Below you see the bodies on their orbit in real space, and the three sides of their triangle. Drag to turn the sphere; after a few seconds it turns by itself again. Pause stops it.</p>
     <h4>Initial condition</h4><p>The icons on the left choose text, JSON, CSV or Python; the one on the right copies. Errors grow quickly along most orbits, so calculate with more digits than are given. With ordinary 16-digit numbers most orbits do not close.</p>
     <h4>Names</h4><p>A <b>syzygy</b> is a moment when the three bodies are in line. <b>4.4p1-D2c-6</b> says: word 4.4 to the power 1, symmetry D2, choreography (c; s for semi), 6 syzygies. A last number, if there is one, tells orbits apart that share all this. <b>Details</b> explains the name of every orbit in this way.</p>
-    <p>All numbers use masses 1, G = 1 and energy −1.</p><p>${N < ALL ? `This is a first draft with ${num(N)} orbits. The full catalogue will hold ${num(ALL)}.` : `This is a first draft with all ${num(N)} orbits.`} Names can still change.</p><p style="color:var(--soft)">Style after the Whole Earth Catalog, 1968.</p>`, "about");
+    <p>All numbers use masses 1, G = 1 and energy −1.</p><p>First edition, winter 2026: ${N < ALL ? `a sample of ${num(N)} orbits from ${num(ALL)}` : `${num(N)} orbits`}. ${num(N - OLD)} of them are new, and ${num(OLD)} were published before.</p><p style="color:var(--soft)">Style after the Whole Earth Catalog, 1968.</p>`, "about");
   const c = $("k1"), d = dots(); c.width = c.height = 92 * d; draw(c.getContext("2d"), trace(index.key, 5), 46 * d, 46 * d, 42 * d, edition, d);
 }
 

@@ -15,7 +15,7 @@
 
 Periodic orbits of three bodies with equal masses that attract each other by gravity and move in a plane. After one period every body is back at its start, with its own velocity. None of these orbits has a collision.
 
-> **First draft.** This version holds a random sample of 35,413 orbits. The full catalogue will have 1,578,139: 1,346,472 new ones and 231,667 published before. Names and data can still change.
+First edition, winter 2026: 1,578,139 orbits, 1,346,472 of them new and 231,667 published before.
 
 ## Download the data
 
@@ -23,10 +23,33 @@ Everything is in the folder [`data/`](data). Click a file to download it:
 
 | File | Size | Content |
 |---|---|---|
-| [`orbits_01.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_01.csv.gz) | 8.1 MB | The orbits in order of period, one per line. The full catalogue will have several such files, with up to 100,000 orbits each |
+| `orbits_01.csv.gz` … `orbits_16.csv.gz` | 358 MB in all | The orbits in order of period, one per line, 100,000 in each file and 78,139 in the last. Single files are listed below |
 | [`references.csv`](https://github.com/suvakov/three-body-catalogue/raw/main/data/references.csv) | 11 kB | First publications of the known orbits |
 | [`words.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/words.csv.gz) | 3.0 MB | The root word for every word number in the names |
 | [`check_orbit.py`](https://github.com/suvakov/three-body-catalogue/raw/main/data/check_orbit.py) | 4 kB | Checks that an orbit closes, see below |
+
+<details><summary>The 16 orbit files</summary>
+
+| File | Size |
+|---|---|
+| [`orbits_01.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_01.csv.gz) | 20 MB |
+| [`orbits_02.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_02.csv.gz) | 20 MB |
+| [`orbits_03.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_03.csv.gz) | 20 MB |
+| [`orbits_04.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_04.csv.gz) | 20 MB |
+| [`orbits_05.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_05.csv.gz) | 20 MB |
+| [`orbits_06.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_06.csv.gz) | 20 MB |
+| [`orbits_07.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_07.csv.gz) | 20 MB |
+| [`orbits_08.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_08.csv.gz) | 20 MB |
+| [`orbits_09.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_09.csv.gz) | 21 MB |
+| [`orbits_10.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_10.csv.gz) | 21 MB |
+| [`orbits_11.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_11.csv.gz) | 22 MB |
+| [`orbits_12.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_12.csv.gz) | 23 MB |
+| [`orbits_13.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_13.csv.gz) | 23 MB |
+| [`orbits_14.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_14.csv.gz) | 25 MB |
+| [`orbits_15.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_15.csv.gz) | 31 MB |
+| [`orbits_16.csv.gz`](https://github.com/suvakov/three-body-catalogue/raw/main/data/orbits_16.csv.gz) | 30 MB |
+
+</details>
 
 Or get everything at once:
 
@@ -36,7 +59,7 @@ git clone https://github.com/suvakov/three-body-catalogue.git
 
 The tables are ordinary CSV files, compressed with gzip. Single orbits can also be copied from the web page as text, JSON, CSV or Python.
 
-**Read the numbers as text or with a high-precision type.** Small errors grow along an unstable orbit, for some by a factor of 1e100 and more. So every orbit has as many digits as it needs, at least 40. With ordinary 16-digit numbers most orbits do not close.
+**Read the numbers as text or with a high-precision type.** Small errors grow along an unstable orbit, for some by a factor of 1e100 and more. So every orbit has as many digits as it needs, at least 40 (two known orbits keep the 34 digits of their publication). With ordinary 16-digit numbers most orbits do not close.
 
 ```python
 import csv, gzip
@@ -109,7 +132,7 @@ Units: G = 1, all masses 1, energy E = −1. The centre of mass rests at the ori
 | `method` | How a new orbit was found, one or more of the methods below; empty for known orbits |
 | `group` | `new`, or `known`: in one of the published catalogues we collected, as of December 2026 |
 | `reference` | Number in `references.csv`; empty for new orbits |
-| `closing_error` | Largest difference from the start, in any position or velocity, after one period calculated from exactly these digits |
+| `closing_error` | Largest difference from the start, in any position or velocity, after one period calculated from exactly these digits; never above 1e-10 |
 | `free_fall` | 1: at one moment all bodies are at rest |
 | `euler_start` | 1: at one moment one body is exactly halfway between the others, and these two have equal velocities |
 | `digits` | Digits of the initial condition, period and angular momentum |
