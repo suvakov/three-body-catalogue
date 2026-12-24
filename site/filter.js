@@ -3,10 +3,11 @@ import { C, N, name, volumes } from "./store.js"; import { nearCode, P0 } from "
 export const NONE = { name: "", L: "", path: "", stab: "", ref: "", max: "", near: "", p: [], q: [], sym: [], symx: [], refs: [], method: 0 }, fresh = () => ({ ...NONE, p: [], q: [], sym: [], symx: [], refs: [] });      // p: -5 .. 5, the ends stand for all beyond; q: 1 .. 11 in the same way
 /** Every orbit has two symmetries: F.sym chooses by the one where every body keeps its own path (column h), F.symx by the one with exchange of bodies (column g).
  *  Each is C or D (k = 0, 1) with a number n (11 stands for 11 and more), as one number n - 1 + 11 k. Within a list any will do; both lists must hold.
+ *  The letter C alone means "turns, no axes", so it starts at C2; C1, no symmetry, is chosen by its number.
  *  C1 with exchange (v = 0, x = 1) only says that there is no symmetry at all; it is not offered */
 export const symName = v => `${v > 10 ? "D" : "C"}${v % 11 === 10 ? "11+" : v % 11 + 1}`;
 /** all symmetries of one letter (-1: both) and one number (0: every); and back from a list, null if it is no such set */
-export function symSet(k, n, x) { if (k < 0 && !n) return []; const r = []; for (let v = x; v < 22; v++) if ((k < 0 || +(v > 10) === k) && (!n || v % 11 + 1 === n)) r.push(v); return r; }
+export function symSet(k, n, x) { if (k < 0 && !n) return []; const r = []; for (let v = x || +(k === 0 && !n); v < 22; v++) if ((k < 0 || +(v > 10) === k) && (!n || v % 11 + 1 === n)) r.push(v); return r; }
 export function symRead(list, x) { if (!list.length) return { k: -1, n: 0 }; const t = [...list].sort((a, b) => a - b).join(); for (const k of [0, 1, -1]) for (let n = 0; n < 12; n++) if (symSet(k, n, x).join() === t) return { k, n }; return null; }
 /** how many kinds of filter are on */
 export const active = F => ["name", "L", "path", "stab", "ref", "max", "near"].filter(k => F[k] !== "").length + (F.sym.length ? 1 : 0) + (F.symx.length ? 1 : 0) + (F.refs.length ? 1 : 0) + (F.p.length || F.q.length ? 1 : 0) + (F.method ? 1 : 0);

@@ -8,7 +8,7 @@ const ALL = 1578139, OLD = index.references.reduce((a, r) => a + (r[3] || 0), 0)
 
 // ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue
 const lead = index.cover[Math.floor(Date.now() / 864e5) % index.cover.length], sky = new Player(null, $("sky"), {});
-sky.cover = true; sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").onclick = () => visit(lead.id);
+sky.cover = $("cover").querySelector(".foot"); sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").onclick = () => visit(lead.id);
 new IntersectionObserver(e => { if (e[0].isIntersecting && cur < 0) sky.start(); else sky.stop(); }).observe($("cover"));
 
 // ---------- plates: only the ones on the screen exist
@@ -78,13 +78,13 @@ async function choose() {
 }
 const toBook = () => { if (scrollY > $("book").offsetTop || scrollY < innerHeight * .5) { shift = wasAt = 0; scrollTo(0, $("book").offsetTop); lay(true); rested = scrollY; } };
 const chips = (k, list) => `<div class="chips" data-k="${k}">${list.map(([v, t, u]) => `<button data-v="${v}" aria-pressed="${F[k] === v}" class="${F[k] === v ? "on" : ""}">${t}${u ? `<small>${u}</small>` : ""}</button>`).join("")}</div>`;
-const grid = x => `<div class="grid">${[0, 1].map(k => Array.from({ length: 11 }, (_, n) => { const v = n + 11 * k; return `<button data-s="${v}" data-x="${x}"${x && !v ? " disabled" : ""}>${symName(v)}</button>`; }).join("") + `<button data-s="${symSet(k, 0, x)}" data-x="${x}">All ${"CD"[k]}</button>`).join("")}</div>`, FIELD = ["sym", "symx"];
+const grid = x => `<div class="grid">${[0, 1].map(k => Array.from({ length: 11 }, (_, n) => { const v = n + 11 * k; return `<button data-s="${v}" data-x="${x}"${x && !v ? " disabled" : ""}>${symName(v)}</button>`; }).join("") + `<button data-s="${symSet(k, 0, x)}" data-x="${x}">${k ? "All D" : "C2+"}</button>`).join("")}</div>`, FIELD = ["sym", "symx"];
 const count = (k, list) => `<div class="grid" role="group" aria-label="${k}">${list.map(v => `<button data-c="${k}" data-v="${v}">${v === "" ? "Any" : k === "q" ? v > 10 ? "11+" : v : signed(v) + (v > 4 ? "+" : v < -4 ? "−" : "")}</button>`).join("")}</div>`;
 function filterPanel() {
   panel(`<h3>Filter</h3><input class="field" id="f-name" placeholder="Name, such as 4.4p1" aria-label="Name" value="${esc(F.name)}" autocomplete="off" autocapitalize="off" spellcheck="false">
     <h4>Shared path</h4>${chips("path", PATHS)}
     <h4>Symmetry</h4>${grid(0)}
-    <h4>Symmetry with exchange</h4>${grid(1)}<p class="hint">C: turns only. D: turns and axes. The number counts them, so D3 has 3 axes and turns by 1/3. C1 is no symmetry. In the second table bodies may exchange their paths. Several buttons in one table: any of them. Both tables: both must hold.</p>
+    <h4>Symmetry with exchange</h4>${grid(1)}<p class="hint">C: turns only. D: turns and axes. The number counts them, so D3 has 3 axes and turns by 1/3. C1 is no symmetry, C2+ is every C with turns. An orbit is only under its full symmetry: one with D3 is not under C3 too. In the second table bodies may exchange their paths. Several buttons in one table: any of them. Both tables: both must hold.</p>
     <h4>Angular momentum</h4>${chips("L", [["", "Any"], ["0", "Zero"], ["n", "Not zero"]])}
     <h4>Stability</h4>${chips("stab", [["", "Any"], ["1", "Stable"], ["0", "Unstable"], ["2", "Marginal"]])}
     <h4>p, turns of the picture in one period</h4>${count("p", ["", 1, 2, 3, 4, 5, 0, -1, -2, -3, -4, -5])}
@@ -114,7 +114,7 @@ function sortPanel() {
 }
 // two shortcuts in the bar, each opens a small selector above it. swap: the one for symmetry is set to the symmetry with exchange
 let swap = 0, picked = "";
-function symLabel() { if (F.sym.length && F.symx.length) return "Both"; const s = symRead(F[FIELD[swap]], swap); if (!s) return "Several"; const { k, n } = s, m = n > 10 ? "11+" : n; return k < 0 ? n ? `C${m}, D${m}` : "Symmetry" : n ? "CD"[k] + m : `Any ${"CD"[k]}`; }
+function symLabel() { if (F.sym.length && F.symx.length) return "Both"; const s = symRead(F[FIELD[swap]], swap); if (!s) return "Several"; const { k, n } = s, m = n > 10 ? "11+" : n; return k < 0 ? n ? `C${m}, D${m}` : "Symmetry" : n ? "CD"[k] + m : k ? "Any D" : "C2+"; }
 function quick() {
   const b = (d, on, t) => { const x = $("dock").querySelector(`[data-do=${d}]`); x.classList.toggle("on", on); x.querySelector("span").textContent = t; return x; }; b("paths", F.path !== "", F.path === "" ? "Paths" : PATHS.find(p => p[0] === F.path)[1]);
   const g = b("group", F.sym.length + F.symx.length > 0, symLabel()), u = swap || F.symx.length ? "swap" : "group"; g.querySelector("svg").classList.toggle("wide", u === "swap"); g.querySelector("use").setAttribute("href", "#i-" + u); g.setAttribute("aria-label", `Symmetry${u === "swap" ? " with exchange" : ""}: ${symLabel()}`); if (picked) picker();
@@ -126,7 +126,7 @@ function picker() {
     box.querySelectorAll("button").forEach(e => e.onclick = () => { const v = e.dataset.p; F.path = F.path === v ? "" : v; choose(); toBook(); });
   } else {
     const both = F.sym.length && F.symx.length, list = F[FIELD[swap]], s = !both && symRead(list, swap), { k, n } = s || symRead([]), m = n > 10 ? "11 or more" : n, none = !F.sym.length && !F.symx.length;
-    const words = none ? "Choose a letter, a number, or both" : !s ? both ? "One with and one without exchange" : "Chosen in Filter" : k === 0 && n === 1 ? "No symmetry" : k < 0 && n === 1 ? "No symmetry, or one axis" : [k < 0 ? "" : k ? n ? `${m} ${n > 1 ? "axes" : "axis"}` : "Turns and axes" : "Turns only", n > 1 ? n > 10 ? "turns by 1/11 or less" : n === 2 ? "half turn" : `turns by 1/${n}` : "", swap ? "with exchange" : ""].filter(Boolean).join(", ");
+    const words = none ? "Choose a letter, a number, or both" : !s ? both ? "One with and one without exchange" : "Chosen in Filter" : k === 0 && n === 1 ? "No symmetry" : k < 0 && n === 1 ? "No symmetry, or one axis" : [k < 0 ? "" : k ? n ? `${m} ${n > 1 ? "axes" : "axis"}` : "Turns and axes" : "Turns only", k === 0 && !n && !swap ? "every body on its own path" : n > 1 ? n > 10 ? "turns by 1/11 or less" : n === 2 ? "half turn" : `turns by 1/${n}` : "", swap ? "with exchange" : ""].filter(Boolean).join(", ");
     box.innerHTML = `<h4>Symmetry</h4><div class="kinds">${b("k", 0, k === 0, "C", "turns only")}${b("k", 1, k === 1, "D", "turns and axes")}${b("x", 1, swap === 1, `<svg class="wide"><use href="#i-swap"/></svg>`, "with exchange", k === 0 && n === 1)}</div><div class="nums">${Array.from({ length: 11 }, (_, i) => b("n", i + 1, n === i + 1, i > 9 ? "11+" : i + 1)).join("")}${b("clear", 1, false, "Any")}</div><p><b>${none ? "Any" : symLabel()}</b><span>${words[0].toUpperCase() + words.slice(1)}</span></p>`;
     box.querySelectorAll("button").forEach(e => e.onclick = () => {
       const t = { k, n, x: swap }, d = e.dataset; if (d.clear) t.k = -1, t.n = 0, t.x = 0; else for (const a of ["k", "n", "x"]) if (d[a] != null) t[a] = t[a] === +d[a] ? a === "k" ? -1 : 0 : +d[a]; if (t.k === 0 && t.n === 1) t.x = 0;
@@ -213,7 +213,7 @@ function aboutPanel() {
     ${row("filter", "Filter", "chooses orbits by name, shared path, symmetry, angular momentum, rotation p/q, reference, method and more.")}
     ${row("paths", "Paths", "is a shortcut. It opens a selector: all three bodies share one path (choreography), two share one (semi-choreography), or none.")}${row("group", "Symmetry", "is a shortcut too: a letter, a number, and with or without exchange. With exchange, two dots and an arrow join its icon.")}
     <h4>Symmetries</h4><p>A picture is symmetric if a reflection in an axis, or a turn by a part of a full turn, gives the same picture. Sometimes every body then keeps its own path. Sometimes the picture fits only because bodies exchange their paths; this is symmetry with exchange. Every orbit has both: the first is the symmetry where bodies keep their paths, the second also counts exchanges, so it is the same or larger. The second one stands in the name.</p>
-    <p><b>C3</b> means turns by 1/3. <b>D3</b> means the same turns and 3 axes. <b>D1</b> is one axis, <b>C1</b> no symmetry. For one number above 10, type it as a name, such as -D14.</p>
+    <p><b>C3</b> means turns by 1/3. <b>D3</b> means the same turns and 3 axes. <b>D1</b> is one axis, <b>C1</b> no symmetry. The filter takes the full symmetry of an orbit: one with D3 is found under D3, not also under C3. The letter C alone means turns without axes, so C2 and higher. For one number above 10, type it as a name, such as -D14.</p>
     <p>In the drawings, a <b>dashed</b> axis keeps every body on its own path, and a <b>dotted</b> axis exchanges bodies. The sign in the middle has as many corners as there are turns (a circle for more than 8). It is full if the smallest turn keeps the paths and open if it exchanges bodies. Pictures with turns but no axis have a ring of arrows, one for each turn, dashed or dotted in the same way.</p>
     <h4>Rotation p/q</h4><p>In one period the triangle of the three bodies goes <b>q</b> times through the same shapes. Each time the picture is turned further, by p/q of a full turn. After q times it has made <b>p</b> whole turns, and every body is back at its start. p counts the turns of the line between the red and the blue body; it is negative if this line turns clockwise.</p>
     <h4>One orbit</h4>
