@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+# working files of the project, not part of the release
+/METADATA_REVIEW.md
+/example/
+/tools/release.py
+/tools/make_rows.py
+/tools/names*.py
