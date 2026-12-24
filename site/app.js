@@ -1,4 +1,4 @@
-import { index, N, C, volumes, volOf, have, load, loadAll, orbit, full, name, find } from "./store.js"; import { axes, group, METHODS, T_STEP, P0 } from "./columns.js"; import { fresh, active, select, shuffle, symName, symSet, symRead } from "./filter.js";
+import { index, N, C, volumes, volOf, have, load, loadAll, orbit, full, name, find } from "./store.js"; import { axes, group, METHODS, T_STEP, L_STEP, P0 } from "./columns.js"; import { fresh, active, select, shuffle, symName, symSet, symRead } from "./filter.js";
 import { trace } from "./orbit.js"; import { draw } from "./paint.js"; import { Player } from "./player.js";
 const $ = i => document.getElementById(i), root = document.documentElement, num = n => n.toLocaleString("en"), minus = s => String(s).replace("-", "−"), esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), dots = () => Math.min(2, devicePixelRatio || 1);
 const icon = i => `<svg><use href="#i-${i}"/></svg>`;
@@ -12,7 +12,8 @@ sky.cover = true; sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").oncl
 new IntersectionObserver(e => { if (e[0].isIntersecting && cur < 0) sky.start(); else sky.stop(); }).observe($("cover"));
 
 // ---------- plates: only the ones on the screen exist
-const plates = $("plates"), SIZES = [128, 190, 330]; let cur = -1, size = 1, cols = 2, cell = 190, first = -1, last = -1; const live = new Map(), spare = [], CAP = () => size ? 36 : 18;
+const plates = $("plates"), SIZES = [128, 190, 330], PHONE = [4, 3, 2, 1], phone = () => plates.clientWidth < 620;      // widths of a plate; on a phone the number of columns
+let cur = -1, size = 1, cols = 2, cell = 190, em = 12, head = 13, foot = 23, first = -1, last = -1; const live = new Map(), spare = [], CAP = () => head + foot;      // head: how far the numbers stand above the drawing, foot: place for the name
 const crew = Array.from({ length: Math.min(2, Math.max(1, (navigator.hardwareConcurrency || 2) - 2)) }, () => { const w = new Worker("worker.js", { type: "module" }); w.idle = true; w.onmessage = e => { w.idle = true; hang(e.data.key, e.data.map); feed(); }; return w; });
 let queue = []; const seen = new Map();                                            // finished drawings, the latest 160
 function hang(key, map) { seen.set(key, map); if (seen.size > 160) { const k = seen.keys().next().value; seen.get(k).close(); seen.delete(k); } for (const p of live.values()) if (p.key === key) show(p, map); }
@@ -24,13 +25,16 @@ async function feed() {
   }
 }
 function plate(at) {
-  const p = spare.pop() || (() => { const b = document.createElement("button"), cv = document.createElement("canvas"), t = document.createElement("p"); b.className = "plate"; b.append(cv, t); b.onclick = () => go(nth(b.p.at), true); plates.append(b); return b.p = { b, cv, t }; })();
+  const p = spare.pop() || (() => { const b = document.createElement("button"), cv = document.createElement("canvas"), t = document.createElement("div"); b.className = "plate"; b.append(cv, t); b.onclick = () => go(nth(b.p.at), true); plates.append(b); return b.p = { b, cv, t }; })();
   Object.assign(p, { at, i: nth(at), px: Math.round(cell * dots()) }); p.key = `${p.i} ${p.px} ${edition} ${lines}`; live.set(at, p); p.b.hidden = false; p.b.style.width = cell + "px"; p.b.style.height = cell + CAP() + "px"; hangAt(p);
   if (seen.has(p.key)) show(p, seen.get(p.key)); else p.cv.getContext("2d").clearRect(0, 0, p.cv.width, p.cv.height);
   if (have(p.i)) caption(p); else { p.t.textContent = ""; const i = p.i; load(volOf(i)).then(() => { if (live.get(at) === p && p.i === i) { caption(p); feed(); } }, lost); }
 }
 const hangAt = p => p.b.style.transform = `translate(${p.at % cols * cell}px,${Math.floor(p.at / cols) * (cell + CAP()) - shift}px)`;
-function caption(p) { const i = p.i, id = name(i); p.t.innerHTML = `<b>${id}</b><span>T ${T(i).toFixed(2)}${stable(i) ? ", stable" : ""}${path(i) === 2 ? ", choreography" : path(i) ? ", semi-choreography" : ""}</span>`; p.b.setAttribute("aria-label", `Orbit ${id}`); if (!seen.has(p.key)) queue.push(p); }
+// the numbers on a plate stand as in the periodic table: p above q on the left, T and L on the right, the name below, with a star if the orbit is new
+const L = i => C.L[i] ? ((C.L[i] - .5) * L_STEP).toFixed(2) : "0", signed = p => (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(p);
+const face = (p, q, T, L, id, fresh) => `<span class="rot"><i>${p ? signed(p)[0] : ""}</i><span>${Math.abs(p)}</span><i></i><span>${q}</span></span><span class="tl"><span><i>T</i>${T}</span><span><i>L</i>${L}</span></span><b style="font-size:${Math.min(1.04, (cell / em - .9) / (id.length * .5 + 1.3)).toFixed(3)}em">${fresh ? icon("new") : ""}<span>${id}</span></b>`;
+function caption(p) { const i = p.i, id = name(i), t = T(i).toFixed(2), r = C.p[i] - P0, fresh = !C.ref[i]; p.t.innerHTML = face(r, C.q[i], t, L(i), id, fresh); p.b.setAttribute("aria-label", `Orbit ${id}, p/q = ${signed(r)}/${C.q[i]}, T ${t}, L ${L(i)}${fresh ? ", new" : ""}`); if (!seen.has(p.key)) queue.push(p); }
 const lost = () => toast("Part of the catalogue could not be loaded");
 // A page can not be as high as 1.58 million plates need. Above LIMIT it scrolls normally, but the plates' own position Y runs ahead of the page's:
 // Y = page position + shift. Both ends of the list have their true height, only the middle is squeezed: a long jump there (dragging the scroll bar) goes to the
@@ -44,8 +48,8 @@ function follow() {
 }
 function seekTo(Y) { const r = tall() > LIMIT && Y > 0 ? toPage(Y) : Y; shift = Y - r; wasAt = r; scrollTo(0, r + top0()); wasAt = scrollY - top0(); rested = scrollY; shift = tall() > LIMIT ? Y - wasAt : 0; live.forEach(hangAt); scroll(); }
 function lay(fresh) {
-  const w = plates.clientWidth, c = Math.max(size === 2 ? 1 : 2, Math.round(w / SIZES[size])); if (c !== cols || Math.abs(w / c - cell) > .01) fresh = true;
-  cols = c; cell = w / c; document.body.classList.toggle("small", size === 0); plates.style.height = page() + "px"; rested = scrollY; if (fresh) { first = last = -1; for (const [k, p] of live) { p.b.hidden = true; spare.push(p); live.delete(k); } queue = []; } scroll();
+  const w = plates.clientWidth; if (!phone()) size = Math.min(size, 2); const c = phone() ? PHONE[size] : Math.max(size === 2 ? 1 : 2, Math.round(w / SIZES[size])); if (c !== cols || Math.abs(w / c - cell) > .01) fresh = true;
+  cols = c; cell = w / c; const f = Math.max(8.5, Math.min(13, 5 + cell * .037)); em = f; head = Math.round(f * (cell < 150 ? 1.6 : 1.1)); foot = Math.round(f * 1.9); plates.style.setProperty("--f", f + "px"); plates.style.setProperty("--head", head + "px"); plates.classList.toggle("small", cell < 112); plates.style.height = page() + "px"; rested = scrollY; if (fresh) { first = last = -1; for (const [k, p] of live) { p.b.hidden = true; spare.push(p); live.delete(k); } queue = []; } scroll();
 }
 function scroll() {
   follow(); $("dock").classList.toggle("away", cur >= 0 || scrollY < innerHeight * .5); const h = cell + CAP(), y = scrollY - top0() + shift, a = Math.max(0, Math.floor((y - h) / h)) * cols, b = Math.min(total(), Math.ceil((y + innerHeight + h) / h) * cols);
@@ -55,8 +59,8 @@ function scroll() {
 }
 addEventListener("scroll", () => { scroll(); retract(); }, { passive: true });
 // Whatever is open goes away when the page is scrolled by hand. rested: where the page was put last, by the program or before a panel opened. On a touch screen the
-// keyboard may move the page while somebody types into the filter
-let rested = 0; function retract() { if (cur >= 0 || !picked && !which || Math.abs(scrollY - rested) < 40 || document.activeElement?.tagName === "INPUT" && matchMedia("(pointer: coarse)").matches) return; if (picked) pick(""); if (which) shut(); }
+// keyboard may move the page while somebody types into the filter. On a computer the filter stays, so that one can look and choose at the same time
+let rested = 0; function retract() { if (cur >= 0 || which === "filter" && matchMedia("(hover: hover) and (pointer: fine)").matches || !picked && !which || Math.abs(scrollY - rested) < 40 || document.activeElement?.tagName === "INPUT" && matchMedia("(pointer: coarse)").matches) return; if (picked) pick(""); if (which) shut(); }
  new ResizeObserver(() => lay()).observe(plates);
 
 // ---------- choosing
@@ -75,6 +79,7 @@ async function choose() {
 const toBook = () => { if (scrollY > $("book").offsetTop || scrollY < innerHeight * .5) { shift = wasAt = 0; scrollTo(0, $("book").offsetTop); lay(true); rested = scrollY; } };
 const chips = (k, list) => `<div class="chips" data-k="${k}">${list.map(([v, t, u]) => `<button data-v="${v}" aria-pressed="${F[k] === v}" class="${F[k] === v ? "on" : ""}">${t}${u ? `<small>${u}</small>` : ""}</button>`).join("")}</div>`;
 const grid = x => `<div class="grid">${[0, 1].map(k => Array.from({ length: 11 }, (_, n) => { const v = n + 11 * k; return `<button data-s="${v}" data-x="${x}"${x && !v ? " disabled" : ""}>${symName(v)}</button>`; }).join("") + `<button data-s="${symSet(k, 0, x)}" data-x="${x}">All ${"CD"[k]}</button>`).join("")}</div>`, FIELD = ["sym", "symx"];
+const count = (k, list) => `<div class="grid" role="group" aria-label="${k}">${list.map(v => `<button data-c="${k}" data-v="${v}">${v === "" ? "Any" : k === "q" ? v > 10 ? "11+" : v : signed(v) + (v > 4 ? "+" : v < -4 ? "−" : "")}</button>`).join("")}</div>`;
 function filterPanel() {
   panel(`<h3>Filter</h3><input class="field" id="f-name" placeholder="Name, such as 4.4p1" aria-label="Name" value="${esc(F.name)}" autocomplete="off" autocapitalize="off" spellcheck="false">
     <h4>Shared path</h4>${chips("path", PATHS)}
@@ -82,7 +87,8 @@ function filterPanel() {
     <h4>Symmetry with exchange</h4>${grid(1)}<p class="hint">C: turns only. D: turns and axes. The number counts them, so D3 has 3 axes and turns by 1/3. C1 is no symmetry. In the second table bodies may exchange their paths. Several buttons in one table: any of them. Both tables: both must hold.</p>
     <h4>Angular momentum</h4>${chips("L", [["", "Any"], ["0", "Zero"], ["n", "Not zero"]])}
     <h4>Stability</h4>${chips("stab", [["", "Any"], ["1", "Stable"], ["0", "Unstable"], ["2", "Marginal"]])}
-    <h4>Rotation p/q</h4><div class="pq"><input class="field" id="f-p" type="number" step="1" placeholder="Any p" aria-label="p, turns" value="${F.p}"><span>/</span><input class="field" id="f-q" type="number" min="1" step="1" inputmode="numeric" placeholder="Any q" aria-label="q, repeats of the shape" value="${F.q}"></div><p class="hint">The shape repeats q times in one period, and the picture turns p times.</p>
+    <h4>p, turns of the picture in one period</h4>${count("p", ["", 1, 2, 3, 4, 5, 0, -1, -2, -3, -4, -5])}
+    <h4>q, repeats of the shape in one period</h4>${count("q", ["", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])}<p class="hint">+5+ is +5 and more, −5− is −5 and less. Several buttons in one table: any of them.</p>
     <h4>Published</h4>${chips("ref", [["", "Any"], ["new", "New here"], ["known", "Published before"]])}
     <h4>First published in</h4><div class="refs" id="f-refs">${index.references.map(([t, , , n], k) => n ? `<button data-r="${k + 1}" aria-pressed="${F.refs.includes(k + 1)}" class="${F.refs.includes(k + 1) ? "on" : ""}"><span>${esc(t)}</span><small>${num(n)}</small></button>` : "").join("")}</div>
     <h4>Method, for new orbits</h4><div class="chips" id="f-method">${METHODS.map((m, k) => `<button data-m="${k}" aria-pressed="${!!(F.method >> k & 1)}" class="${F.method >> k & 1 ? "on" : ""}">${m[0].toUpperCase() + m.slice(1)}</button>`).join("")}</div>
@@ -96,7 +102,9 @@ function filterPanel() {
   const cited = () => $("f-refs").querySelectorAll("button").forEach(b => mark(b, F.refs.includes(+b.dataset.r)));
   $("f-refs").querySelectorAll("button").forEach(b => b.onclick = () => { const v = +b.dataset.r; F.refs = F.refs.includes(v) ? F.refs.filter(x => x !== v) : [...F.refs, v]; if (F.refs.length && F.ref === "new") { F.ref = ""; $("in").querySelectorAll("[data-k=ref] button").forEach(x => mark(x, x.dataset.v === "")); } cited(); choose(); });
   $("f-method").onclick = e => { const m = e.target.dataset.m; if (m == null) return; F.method ^= 1 << m; mark(e.target, !!(F.method >> m & 1)); choose(); };
-  let wait = 0; for (const k of ["name", "max", "near", "p", "q"]) $("f-" + k).oninput = e => { F[k] = e.target.value; clearTimeout(wait); wait = setTimeout(choose, 250); };
+  const counted = () => $("in").querySelectorAll("[data-c]").forEach(b => { const l = F[b.dataset.c]; mark(b, b.dataset.v === "" ? !l.length : l.includes(+b.dataset.v)); }); counted();
+  $("in").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const k = b.dataset.c, v = +b.dataset.v; F[k] = b.dataset.v === "" ? [] : F[k].includes(v) ? F[k].filter(x => x !== v) : [...F[k], v]; counted(); choose(); });
+  let wait = 0; for (const k of ["name", "max", "near"]) $("f-" + k).oninput = e => { F[k] = e.target.value; clearTimeout(wait); wait = setTimeout(choose, 250); };
   $("f-clear").onclick = () => { F = fresh(); swap = 0; choose(); filterPanel(); }; $("f-go").onclick = () => { shut(); toBook(); };
 }
 function sortPanel() {
@@ -196,6 +204,9 @@ function aboutPanel() {
   const row = (i, h, t) => `<div class="how">${icon(i)}<p><b>${h}</b> ${t}</p></div>`;
   panel(`<h3>Info</h3><p class="repo">Data and tools on GitHub:<br><a href="https://github.com/suvakov/three-body-catalogue" target="_blank" rel="noopener">github.com/suvakov/three-body-catalogue</a></p><p>Three equal masses attract each other by gravity and move in a plane. Almost always the motion is chaotic. The orbits collected here are the exceptions: after one period every body is back at its start, and everything repeats.</p>
     <div class="key"><canvas id="k1"></canvas><p style="margin:0">Each body has its own ink. Where paths overlap, the inks mix. When all three bodies share one path, it prints nearly black. A line is thicker where the body is slow.</p></div>
+    <h4>The numbers on a picture</h4>
+    <div class="key"><div class="plate sample">${face(9, 2, "85.35", "0.41", "name", true)}</div><p style="margin:0">On the left <b>p</b> stands above <b>q</b>, the rotation explained below. On the right are the period <b>T</b> and the angular momentum <b>L</b>, rounded; a plain 0 means exactly zero. The name is at the bottom.</p></div>
+    <div class="how star">${icon("new")}<p><b>New</b> orbit, found for this catalogue. Without the star it was published before.</p></div>
     <h4>The bar of the catalogue: view</h4>
     ${row("size", "Size", "changes the size of the pictures.")}${row("sort", "Sort", "puts them in order of period, syzygies, angular momentum or closest approach, or shuffles them.")}${row("axis", "Symmetry", "draws the symmetry of every picture.")}${row("night", "Night", "at the top changes to light on black.")}
     <h4>The bar of the catalogue: filters</h4>
@@ -217,7 +228,7 @@ function aboutPanel() {
 
 // ---------- buttons
 const DO = {
-  size() { size = (size + 1) % 3; const top = Math.max(0, first), inBook = scrollY > $("book").offsetTop + 60; lay(true); if (inBook) seekTo(Math.floor(top / cols) * (cell + CAP())); },
+  size() { size = (size + 1) % (phone() ? 4 : 3); const top = Math.max(0, first), inBook = scrollY > $("book").offsetTop + 60; lay(true); if (inBook) seekTo(Math.floor(top / cols) * (cell + CAP())); },
   filter: () => which === "filter" ? shut() : filterPanel(), sort: () => which === "sort" ? shut() : sortPanel(), paths: () => pick(picked === "paths" ? "" : "paths"), group: () => pick(picked === "group" ? "" : "group"),
   lines() { lines = !lines; P.lines = lines; marks(); lay(true); toast(lines ? "Symmetry shown" : "Symmetry hidden"); },
   night() { dress(edition === "night" ? "paper" : "night"); lay(true); if (which === "about") aboutPanel(); }, prev: () => step(-1), next: () => step(1), play: () => P.run ? play(false) : P.hide ? play(true) : play(false, true),
