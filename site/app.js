@@ -8,7 +8,7 @@ const ALL = 1578139, OLD = index.references.reduce((a, r) => a + (r[3] || 0), 0)
 
 // ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue
 const lead = index.cover[Math.floor(Date.now() / 864e5) % index.cover.length], sky = new Player(null, $("sky"), {});
-sky.cover = $("cover").querySelector(".foot"); sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").onclick = () => visit(lead.id);
+sky.cover = $("cover").querySelector(".foot"); sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").onclick = () => visit(lead.id); document.fonts?.ready.then(() => sky.fit());
 // It is lifted like a sheet, and below it the catalogue comes up. front: it lies there, and the page itself does not scroll. Lifted a little it falls back, from a
 // fifth of the height on it goes up. Then the catalogue scrolls alone, and only the name at the top brings the cover back
 let front = true, going = 0, hear = () => { }; const LIFT = .2, OUT = "cubic-bezier(.2, .7, .2, 1)", INOUT = "cubic-bezier(.45, 0, .15, 1)";
