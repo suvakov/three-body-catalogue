@@ -11,7 +11,7 @@ export class Player {
   fit() {
     if (!this.tr) return; const d = this.d = Math.min(2, devicePixelRatio || 1), w = this.live.clientWidth, h = this.live.clientHeight; if (!w) return;
     for (const c of [this.still, this.live]) if (c && (c.width !== Math.round(w * d) || c.height !== Math.round(h * d))) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
-    const base = this.under || 112, gauge = !this.sphere || h - base <= 330 ? 0 : h - base > 560 ? 136 : 104, name = this.cover?.previousElementSibling, top = name ? name.offsetTop + name.offsetHeight + h * .03 : 84, low = this.cover ? h - this.cover.offsetTop + 6 : base + gauge; this.w = w; this.h = h; this.x = w / 2 * d; this.y = (top + (h - low - top) / 2) * d; this.half = Math.max(60, Math.min(w / 2 - (this.cover ? 14 : 20), (h - low - top) / 2 - (this.cover ? 4 : 12))) * d;
+    const base = this.under || 112, gauge = !this.sphere || h - base <= 330 ? 0 : h - base > 560 ? 136 : 104, name = this.cover?.previousElementSibling, top = name ? name.offsetTop + name.offsetHeight + h * .03 : 84, low = this.cover ? h - this.cover.offsetTop + h * .03 : base + gauge; this.w = w; this.h = h; this.x = w / 2 * d; this.y = (top + (h - low - top) / 2) * d; this.half = Math.max(60, Math.min(w / 2 - (this.cover ? 14 : 20), (h - low - top) / 2 - (this.cover ? 4 : 12))) * d;
     this.scope.place(this.x, this.y, this.half * .97, d, w * d, (h - base) * d, gauge * d, this.edition);
     if (this.cover) { const b = this.back = document.createElement("canvas"); b.width = this.live.width; b.height = this.live.height; draw(b.getContext("2d"), this.tr, this.x, this.y, this.half, "night", d); } else this.base();
     this.frame();
