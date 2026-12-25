@@ -30,9 +30,9 @@ svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColo
 .memory span { display: block; opacity: .8; } .memory b { display: block; font: 650 clamp(23px, 2.3vw, 32px)/1.15 var(--show); font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 9; letter-spacing: -.01em; margin: .06em 0 .14em; }
 @media (max-width: 559px) { #cover .foot { grid-template-columns: 1fr auto; row-gap: clamp(8px, 2.4svh, 22px); } #cover .memory { grid-area: 1 / 1 / 2 / 3; } #cover .foot p:not(.memory) { grid-area: 2 / 1; } #cover .press { grid-area: 2 / 2; } }
 @media (max-height: 559px) { .memory :is(span, b) { display: inline; } .memory b { font-size: 19px; } .memory b + span { display: none; } }
-/* a round label in the corner, like a price sticker on a printed cover */
-.press { grid-area: 1 / 3; justify-self: end; width: clamp(76px, 7vw, 100px); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: .12em; background: #efe9da; color: #0b0b0a; font: 650 clamp(19px, 1.75vw, 25px)/1 var(--show); font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 9; transition: transform .18s, background .18s; }
-.press svg { width: 1.05em; height: 1.05em; stroke-width: 2.6; } .press:active { transform: scale(.95); } @media (hover: hover) { .press:hover { background: #fff; transform: scale(1.05); } } @media (max-height: 420px) { .press { width: 66px; font-size: 17px; } }
+/* a round label in the corner, drawn in the ink of the other texts; it fills when the mouse is on it */
+.press { grid-area: 1 / 3; justify-self: end; width: clamp(76px, 7vw, 100px); aspect-ratio: 1; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: .12em; background: #0b0b0a; color: #efe9da; border: 2px solid; font: 650 clamp(19px, 1.75vw, 25px)/1 var(--show); font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 9; transition: transform .18s, background .18s, color .18s; }
+.press svg { width: 1.05em; height: 1.05em; stroke-width: 2.6; } .press:active { transform: scale(.95); } @media (hover: hover) { .press:hover { background: #efe9da; color: #0b0b0a; border-color: #efe9da; } } @media (max-height: 420px) { .press { width: 66px; font-size: 17px; } }
 
 /* plates */
 #book { position: relative; background: var(--page); min-height: 100vh; min-height: 100svh; padding-bottom: calc(var(--dock) + 44px + env(safe-area-inset-bottom)); }
