@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-edition="paper">
+<html lang="en" data-edition="paper" class="front">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0b0a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0b0a'/%3E%3Ccircle cx='11' cy='19' r='5' fill='%23ff5a3d'/%3E%3Ccircle cx='21' cy='20' r='4' fill='%232f8dff'/%3E%3Ccircle cx='17' cy='10' r='3' fill='%23ffb52e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&family=Fraunces:opsz,wght,SOFT,WONK@9..144,600..900,0..100,0..1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..100,400..700;1,62..100,400..700&family=Fraunces:opsz,wght,SOFT,WONK@9..144,600..900,0..100,0..1&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="modulepreload" href="orbit.js"><link rel="modulepreload" href="paint.js">
 </head>
@@ -37,29 +37,30 @@
   <symbol id="i-sphere" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3"/><path d="M12 3.5c-5 5-5 12 0 17"/></symbol>
   <symbol id="i-axis" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.300l16.400 9.400M3.800 16.700l16.400-9.400" stroke-dasharray="3 2.6"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12.0 0.5L14.1 5.5L18.8 2.7L17.5 8.0L22.9 8.4L18.8 12.0L22.9 15.6L17.5 16.0L18.8 21.3L14.1 18.5L12.0 23.5L9.9 18.5L5.2 21.3L6.5 16.0L1.1 15.6L5.2 12.0L1.1 8.4L6.5 8.0L5.2 2.7L9.9 5.5z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></symbol>
+  <symbol id="i-github" viewBox="-1 -1 18 18"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
   <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></symbol>
 </svg>
 
 <header id="cover">
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="title">
-    <h1 class="mark" aria-label="Three-Body Catalogue"><span aria-hidden="true">Thre<i>e</i>-Body <br>Catalogu<i>e</i></span></h1>
+    <h1 class="mark" aria-label="Three-Body Catalogue"><span aria-hidden="true">Three-Body <br>Catalogue</span></h1>
     <p class="access">access to <b id="total">1,578,139</b> equal-mass, planar periodic orbits</p>
   </div>
   <div class="foot">
     <p class="memory"><span>In memory of</span> <b>Veljko Dmitrašinović</b> <span>whose insights initiated this catalogue</span></p>
     <p>First edition<br>Winter 2026</p>
-    <button id="open" class="press">Open</button>
-    <p class="right"><span id="part"></span><br><span id="have"></span></p>
-    <a class="tools" href="https://github.com/suvakov/three-body-catalogue" target="_blank" rel="noopener">access to data and tools on GitHub</a>
+    <button id="open" class="press">Open<svg aria-hidden="true"><use href="#i-down"/></svg></button>
   </div>
 </header>
 
-<main id="book">
+<main id="book" inert>
   <div id="top">
-    <button id="home" class="mark" aria-label="Back to the cover"><span aria-hidden="true">Thre<i>e</i>-Body Catalogu<i>e</i></span></button>
+    <button id="home" class="mark" aria-label="Back to the cover"><span aria-hidden="true">Three-Body <br>Catalogue</span></button>
     <span id="count" role="status"></span>
     <button id="night" data-do="night" class="round" aria-label="Night edition"><svg><use href="#i-night"/></svg></button>
+    <a id="code" class="round" href="https://github.com/suvakov/three-body-catalogue" target="_blank" rel="noopener" aria-label="Data and tools on GitHub" title="Data and tools on GitHub"><svg><use href="#i-github"/></svg></a>
     <button id="about" class="round" aria-label="Info"><svg><use href="#i-info"/></svg></button>
   </div>
   <div id="plates"></div>

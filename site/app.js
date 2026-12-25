@@ -4,12 +4,40 @@ const $ = i => document.getElementById(i), root = document.documentElement, num 
 const icon = i => `<svg><use href="#i-${i}"/></svg>`;
 let edition = "paper", lines = true, form = "txt", shown = null;      // nothing is remembered, every visit starts like this. shown: numbers of the chosen orbits, null = all in order of period
 const total = () => shown ? shown.length : N, nth = k => shown ? shown[k] : k, place = i => shown ? shown.indexOf(i) : i, T = i => C.T[i] * T_STEP, path = i => C.flag[i] & 3, stable = i => (C.flag[i] >> 2 & 3) === 1, sym = i => ({ g: C.g[i], h: C.h[i], axes: axes(C.g[i], C.ax[i]) });
-const ALL = 1578139, OLD = index.references.reduce((a, r) => a + (r[3] || 0), 0); $("part").textContent = N < ALL ? "Sample of" : `${num(N - OLD)} new`; $("have").textContent = N < ALL ? `${num(N)} orbits` : `${num(OLD)} known`;      // OLD: published before
+const ALL = 1578139, OLD = index.references.reduce((a, r) => a + (r[3] || 0), 0); if (N < ALL) $("total").textContent = num(N);      // OLD: published before
 
 // ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue
 const lead = index.cover[Math.floor(Date.now() / 864e5) % index.cover.length], sky = new Player(null, $("sky"), {});
 sky.cover = $("cover").querySelector(".foot"); sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").onclick = () => visit(lead.id);
-new IntersectionObserver(e => { if (e[0].isIntersecting && cur < 0) sky.start(); else sky.stop(); }).observe($("cover"));
+// It is lifted like a sheet, and below it the catalogue comes up. front: it lies there, and the page itself does not scroll. Lifted a little it falls back, from a
+// fifth of the height on it goes up. Then the catalogue scrolls alone, and only the name at the top brings the cover back
+let front = true, going = 0, hear = () => { }; const LIFT = .2, OUT = "cubic-bezier(.2, .7, .2, 1)", INOUT = "cubic-bezier(.45, 0, .15, 1)";
+const raise = (y, ms = 0, curve = OUT) => { for (const [e, t] of [[$("cover"), `translateY(calc(-1 * ${y}))`], [$("book"), `translateY(calc(100% - ${y}))`]]) { e.style.transition = ms ? `transform ${ms}ms ${curve}` : "none"; e.style.transform = t; } };
+const after = (ms, f) => { clearTimeout(going); going = setTimeout(() => { going = 0; f(); }, ms); };
+function enter(ms = 560, curve = INOUT) {
+  if (!front || going && ms) return; const keys = $("cover").contains(document.activeElement), done = () => { front = false; root.classList.remove("front"); for (const e of [$("cover"), $("book")]) e.style.transition = e.style.transform = ""; sky.stop(); scroll(); if (keys) $("home").focus({ preventScroll: true }); };
+  $("book").inert = false; if (!ms) { clearTimeout(going); going = 0; return done(); } raise("100%", ms, curve); after(ms + 20, done); $("dock").classList.remove("away");
+}
+// back: the plates on the screen stay where they are while the page goes to its start, so they move down with the cover above them
+function cover() {
+  if (front || cur >= 0) return; pick(""); if (which) shut(); clearTimeout(rest); shift += scrollY; front = true; root.classList.add("front"); scrollTo(0, 0); hear(true); $("book").inert = true; raise("100%"); live.forEach(hangAt); scroll(); sky.fit(); sky.start();
+  const keys = $("home").matches(":focus-visible"); $("cover").offsetWidth; raise("0px", 620, INOUT); after(640, () => { shift = 0; live.forEach(hangAt); scroll(); if (keys) $("open").focus(); });
+}
+{ // by wheel or touch pad. What is left of the same push after the cover has gone (it gets weaker and weaker) does not move the catalogue
+  let up = 0, fall = 0, tail = false, at = 0, was = 0;
+  const wheel = e => {
+    if (e.ctrlKey || cur >= 0) return; const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode ? innerHeight : 1), gap = e.timeStamp - at, size = Math.abs(dy); at = e.timeStamp;
+    if (!front) { if (!tail || gap > 120 || size >= was && size > 40 || size > was * 1.5 + 8) { tail = false; hear(false); return; } was = size; e.preventDefault(); return; }
+    e.preventDefault(); was = size; if (going) return; up = Math.max(0, up + dy); clearTimeout(fall);
+    if (up > LIFT * innerHeight) { up = 0; tail = true; enter(480, OUT); } else { raise(up + "px", 90, "ease-out"); fall = setTimeout(() => { up = 0; if (front && !going) raise("0px", 320); }, 170); }
+  }; hear = on => on ? addEventListener("wheel", wheel, { passive: false }) : removeEventListener("wheel", wheel); hear(true);      // only while it is needed, scrolling is smoother without
+  // by finger: it follows, and a short quick push is enough too
+  let a = null, moved = false; const c = $("cover");
+  c.onpointerdown = e => { moved = false; if (e.pointerType === "mouse" || !e.isPrimary || going || !front) return; a = { id: e.pointerId, y: e.clientY, past: [[e.timeStamp, e.clientY]] }; };
+  c.onpointermove = e => { if (!a || e.pointerId !== a.id) return; const up = a.y - e.clientY; if (!moved && Math.abs(up) < 7) return; if (!moved) { moved = true; c.setPointerCapture(a.id); } a.past.push([e.timeStamp, e.clientY]); while (a.past.length > 2 && e.timeStamp - a.past[0][0] > 90) a.past.shift(); raise(Math.max(0, up) + "px"); };
+  c.onpointerup = e => { if (!a || e.pointerId !== a.id) return; const up = a.y - e.clientY, [t, y] = a.past[0], fast = (y - e.clientY) / Math.max(1, e.timeStamp - t); a = null; if (!moved) return; setTimeout(() => moved = false, 60); if (up > LIFT * innerHeight && fast > -.2 || up > 30 && fast > .5) enter(420, OUT); else raise("0px", 320); };
+  c.onpointercancel = () => { if (a) { a = null; raise("0px", 320); } }; c.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
 
 // ---------- plates: only the ones on the screen exist
 const plates = $("plates"), SIZES = [128, 190, 330], PHONE = [4, 3, 2, 1], phone = () => plates.clientWidth < 620;      // widths of a plate; on a phone the number of columns
@@ -42,9 +70,10 @@ const lost = () => toast("Part of the catalogue could not be loaded");
 const LIMIT = 12e6; let shift = 0, wasAt = 0, rest = 0; const top0 = () => $("book").offsetTop + 54, tall = () => Math.ceil(total() / cols) * (cell + CAP()), page = () => Math.min(LIMIT, tall());
 const bend = (v, from, to) => { const E = 2e6; from -= innerHeight; to -= innerHeight; return v < E ? v : v > from - E ? v - from + to : E + (v - E) * (to - 2 * E) / (from - 2 * E); }, toPage = Y => bend(Y, tall(), page()), toList = r => bend(r, page(), tall());
 function follow() {
+  if (front) return;
   const r = scrollY - top0(), step = r - wasAt; wasAt = r; if (tall() <= LIMIT) { if (shift) { shift = 0; live.forEach(hangAt); } return; }
   const was = shift; if (r <= 0) shift = 0; else if (r >= page() - innerHeight - 1) shift = tall() - page(); else if (Math.abs(step) > 5 * innerHeight) shift = toList(r) - r;
-  if (shift !== was) live.forEach(hangAt); clearTimeout(rest); rest = setTimeout(() => { const Y = scrollY - top0() + shift; if (cur < 0 && Y > 0 && Math.abs(toPage(Y) - Y + shift) > 6e4) seekTo(Y); }, 250);
+  if (shift !== was) live.forEach(hangAt); clearTimeout(rest); rest = setTimeout(() => { const Y = scrollY - top0() + shift; if (cur < 0 && !front && Y > 0 && Math.abs(toPage(Y) - Y + shift) > 6e4) seekTo(Y); }, 250);
 }
 function seekTo(Y) { const r = tall() > LIMIT && Y > 0 ? toPage(Y) : Y; shift = Y - r; wasAt = r; scrollTo(0, r + top0()); wasAt = scrollY - top0(); rested = scrollY; shift = tall() > LIMIT ? Y - wasAt : 0; live.forEach(hangAt); scroll(); }
 function lay(fresh) {
@@ -52,7 +81,7 @@ function lay(fresh) {
   cols = c; cell = w / c; const f = Math.max(8.5, Math.min(13, 5 + cell * .037)); em = f; head = Math.round(f * (cell < 150 ? 1.6 : 1.1)); foot = Math.round(f * 1.9); plates.style.setProperty("--f", f + "px"); plates.style.setProperty("--head", head + "px"); plates.classList.toggle("small", cell < 112); plates.style.height = page() + "px"; rested = scrollY; if (fresh) { first = last = -1; for (const [k, p] of live) { p.b.hidden = true; spare.push(p); live.delete(k); } queue = []; } scroll();
 }
 function scroll() {
-  follow(); $("dock").classList.toggle("away", cur >= 0 || scrollY < innerHeight * .5); const h = cell + CAP(), y = scrollY - top0() + shift, a = Math.max(0, Math.floor((y - h) / h)) * cols, b = Math.min(total(), Math.ceil((y + innerHeight + h) / h) * cols);
+  follow(); $("dock").classList.toggle("away", cur >= 0 || $("book").inert); const h = cell + CAP(), y = scrollY - top0() + shift, a = Math.max(0, Math.floor((y - h) / h)) * cols, b = Math.min(total(), Math.ceil((y + innerHeight + h) / h) * cols);
   if (a === first && b === last) return; first = a; last = b;
   for (const [k, p] of live) if (k < a || k >= b) { p.b.hidden = true; spare.push(p); live.delete(k); }
   queue = queue.filter(p => live.get(p.at) === p); for (let k = a; k < b; k++) if (!live.has(k)) plate(k); feed();
@@ -76,7 +105,7 @@ async function choose() {
   if (grows) apply(note()); else settle(note());                                   // in order of period the first results are already right; any other order needs all volumes
   try { await loadAll(() => { if (my === turn && missing()) grows ? apply(note()) : settle(note()); }); if (my === turn) apply(); } catch { if (my === turn) { lost(); apply(); } }
 }
-const toBook = () => { if (scrollY > $("book").offsetTop || scrollY < innerHeight * .5) { shift = wasAt = 0; scrollTo(0, $("book").offsetTop); lay(true); rested = scrollY; } };
+const toBook = () => { if (scrollY > 0) { shift = wasAt = 0; scrollTo(0, 0); lay(true); rested = scrollY; } };
 const chips = (k, list) => `<div class="chips" data-k="${k}">${list.map(([v, t, u]) => `<button data-v="${v}" aria-pressed="${F[k] === v}" class="${F[k] === v ? "on" : ""}">${t}${u ? `<small>${u}</small>` : ""}</button>`).join("")}</div>`;
 const grid = x => `<div class="grid">${[0, 1].map(k => Array.from({ length: 11 }, (_, n) => { const v = n + 11 * k; return `<button data-s="${v}" data-x="${x}"${x && !v ? " disabled" : ""}>${symName(v)}</button>`; }).join("") + `<button data-s="${symSet(k, 0, x)}" data-x="${x}">${k ? "All D" : "C2+"}</button>`).join("")}</div>`, FIELD = ["sym", "symx"];
 const count = (k, list) => `<div class="grid" role="group" aria-label="${k}">${list.map(v => `<button data-c="${k}" data-v="${v}">${v === "" ? "Any" : k === "q" ? v > 10 ? "11+" : v : signed(v) + (v > 4 ? "+" : v < -4 ? "−" : "")}</button>`).join("")}</div>`;
@@ -161,7 +190,7 @@ async function route() {
   const at = place(i), nav = (d, k) => $("view").querySelector(`[data-do=${d}]`).disabled = at < 0 || at + k < 0 || at + k >= total(); nav("prev", -1); nav("next", 1);
   if (which === "facts") facts(); else if (which) shut(); try { const o = await orbit(i); if (cur === i) { P.load(trace(o, 8), sym(i), C.n[i], edition); play(P.run); marks(); } } catch { lost(); }
 }
-function close() { if (cur < 0) return; const i = cur; cur = -1; P.reset(lines); play(P.run); P.stop(); P.wipe(); marks(); $("view").hidden = true; document.body.style.overflow = ""; document.title = "Three-Body Catalogue"; if (which) shut(); const at = place(i); if (at >= 0) { const h = cell + CAP(), y = Math.floor(at / cols) * h, v = scrollY - top0() + shift; if (v > y || v + innerHeight < y + h + 150) seekTo(Math.max(0, y - innerHeight * .25)); } if (scrollY < innerHeight * .5) sky.start(); scroll(); }
+function close() { if (cur < 0) return; const i = cur; cur = -1; P.reset(lines); play(P.run); P.stop(); P.wipe(); marks(); $("view").hidden = true; document.body.style.overflow = ""; document.title = "Three-Body Catalogue"; if (which) shut(); enter(0); const at = place(i); if (at >= 0) { const h = cell + CAP(), y = Math.floor(at / cols) * h, v = scrollY - top0() + shift; if (v > y || v + innerHeight < y + h + 150) seekTo(Math.max(0, y - innerHeight * .25)); } scroll(); }
 const leave = () => history.state?.in ? (leaving = true, history.back()) : (history.replaceState(null, "", location.pathname + location.search), route());
 const step = d => { const at = place(cur); if (at >= 0 && at + d >= 0 && at + d < total()) go(nth(at + d), false).catch(lost); };
 // one button goes round: moving, stopped, bodies hidden. It shows what the next press does
@@ -228,7 +257,7 @@ function aboutPanel() {
 
 // ---------- buttons
 const DO = {
-  size() { size = (size + 1) % (phone() ? 4 : 3); const top = Math.max(0, first), inBook = scrollY > $("book").offsetTop + 60; lay(true); if (inBook) seekTo(Math.floor(top / cols) * (cell + CAP())); },
+  size() { size = (size + 1) % (phone() ? 4 : 3); const top = Math.max(0, first), inBook = scrollY > 60; lay(true); if (inBook) seekTo(Math.floor(top / cols) * (cell + CAP())); },
   filter: () => which === "filter" ? shut() : filterPanel(), sort: () => which === "sort" ? shut() : sortPanel(), paths: () => pick(picked === "paths" ? "" : "paths"), group: () => pick(picked === "group" ? "" : "group"),
   lines() { lines = !lines; P.lines = lines; marks(); lay(true); toast(lines ? "Symmetry shown" : "Symmetry hidden"); },
   night() { dress(edition === "night" ? "paper" : "night"); lay(true); if (which === "about") aboutPanel(); }, prev: () => step(-1), next: () => step(1), play: () => P.run ? play(false) : P.hide ? play(true) : play(false, true),
@@ -236,7 +265,7 @@ const DO = {
 };
 document.querySelectorAll("button[data-do]").forEach(b => b.onclick = () => DO[b.dataset.do]());
 function dress(e) { edition = e; root.dataset.edition = e; $("night").setAttribute("aria-pressed", e === "night"); marks(); }
-$("open").onclick = () => $("book").scrollIntoView({ behavior: "smooth" }); $("home").onclick = () => scrollTo({ top: 0, behavior: scrollY > 2e4 ? "auto" : "smooth" }); $("about").onclick = () => which === "about" ? shut() : aboutPanel(); $("shut").onclick = leave; $("reset2").onclick = () => { F = fresh(); swap = 0; choose(); };
+$("open").onclick = () => enter(); $("home").onclick = cover; $("about").onclick = () => which === "about" ? shut() : aboutPanel(); $("shut").onclick = leave; $("reset2").onclick = () => { F = fresh(); swap = 0; choose(); };
 addEventListener("popstate", route); addEventListener("hashchange", route); addEventListener("resize", () => { if (cur >= 0) P.fit(); sky.fit(); });
-addEventListener("keydown", e => { if (/INPUT/.test(e.target.tagName) && e.key !== "Escape") return; if (e.key === "Escape") picked ? pick("") : which ? shut() : cur >= 0 && leave(); if (cur < 0 || e.target.id === "ic") return; if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); play(!P.run); } });
-dress(edition); choose(); route(); load(volumes[0]).catch(lost);
+addEventListener("keydown", e => { if (/INPUT/.test(e.target.tagName) && e.key !== "Escape") return; if (e.key === "Escape") picked ? pick("") : which ? shut() : cur >= 0 && leave(); if (front && cur < 0 && (["ArrowDown", "PageDown", "End"].includes(e.key) || e.key === " " && e.target.tagName !== "BUTTON")) { e.preventDefault(); enter(); } if (cur < 0 || e.target.id === "ic") return; if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); play(!P.run); } });
+history.scrollRestoration = "manual"; dress(edition); choose(); sky.start(); route(); load(volumes[0]).catch(lost);
