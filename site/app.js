@@ -6,9 +6,10 @@ let edition = "paper", lines = true, form = "txt", shown = null;      // nothing
 const total = () => shown ? shown.length : N, nth = k => shown ? shown[k] : k, place = i => shown ? shown.indexOf(i) : i, T = i => C.T[i] * T_STEP, path = i => C.flag[i] & 3, stable = i => (C.flag[i] >> 2 & 3) === 1, sym = i => ({ g: C.g[i], h: C.h[i], axes: axes(C.g[i], C.ax[i]) });
 const ALL = 1578139, OLD = index.references.reduce((a, r) => a + (r[3] || 0), 0); if (N < ALL) $("total").textContent = num(N);      // OLD: published before
 
-// ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue
-const lead = index.cover[Math.floor(Date.now() / 864e5) % index.cover.length], sky = new Player(null, $("sky"), {});
-sky.cover = $("cover").querySelector(".foot"); sky.load(trace(lead, 8), null, lead.n, "night"); $("sky").onclick = () => visit(lead.id); document.fonts?.ready.then(() => sky.fit());
+// ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue.
+// Another one every day, from midnight where the visitor is. It is only to look at: the ways on are "Open" and scrolling
+const lead = index.cover[Math.floor((Date.now() / 6e4 - new Date().getTimezoneOffset()) / 1440) % index.cover.length], sky = new Player(null, $("sky"), {});
+sky.cover = $("cover").querySelector(".foot"); sky.load(trace(lead, 8), null, lead.n, "night"); document.fonts?.ready.then(() => sky.fit());
 // It is lifted like a sheet, and below it the catalogue comes up. front: it lies there, and the page itself does not scroll. Lifted a little it falls back, from a
 // fifth of the height on it goes up. Then the catalogue scrolls alone, and only the name at the top brings the cover back
 let front = true, going = 0, hear = () => { }; const LIFT = .2, OUT = "cubic-bezier(.2, .7, .2, 1)", INOUT = "cubic-bezier(.45, 0, .15, 1)";

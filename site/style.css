@@ -17,7 +17,7 @@ svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColo
 /* The cover lies in front of the catalogue. It is lifted by hand or by "Open" (app.js), the catalogue comes up below it, and then only the catalogue scrolls */
 #cover { --track: clamp(.015em, .3vw - .95px, .075em); position: fixed; z-index: 4; inset: 0 0 auto; height: 100vh; height: 100dvh; background: #0b0b0a; color: #efe9da; overflow: hidden; visibility: hidden; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
 .front, .front body { overflow: hidden; } html.front { background: #0b0b0a; } .front #cover { visibility: visible; } .front #book { height: 100vh; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; transform: translateY(100%); }
-#sky { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; }
 #cover .title { position: absolute; left: 0; right: 0; top: max(5.5svh, 26px); text-align: center; pointer-events: none; }
 #cover h1 { font-size: min(6.2vw, 11svh, 84px); } #cover h1 br { display: none; }
 @media (max-width: 620px) and (min-height: 560px) { #cover h1 { font-size: min(12.4vw, 10svh); line-height: 1.02; } #cover h1 br { display: inline; } #cover .access { margin-top: min(4.8vw, 3.4svh); } }
