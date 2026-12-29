@@ -2,7 +2,7 @@
 
 <p align="center">
 <b>Paper</b><br>
-"A catalogue of over a million periodic orbits of the planar three-body problem", Milovan Šuvakov<br>
+"A catalogue of over a million periodic orbits of the planar three-body problem"<br>
 <a href="https://arxiv.org/abs/2612.44942">https://arxiv.org/abs/2612.44942</a>
 </p>
 
