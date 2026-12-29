@@ -62,9 +62,8 @@ svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColo
 :is(#dock, .dock) button:hover { background: #ffffff17; } :is(#dock, .dock) button.on { background: var(--onbar); color: #1d1a16; }
 :is(#dock, .dock) button:disabled { opacity: .35; cursor: default; }
 .dock button[data-do=prev], .dock button[data-do=next] { width: 44px; } @media (max-width: 420px) { #dock { width: calc(100vw - 20px); } #dock .set { flex: 1; } #dock .set button { width: auto; min-width: 0; } }
-/* four icons and the count on a phone: the name takes two lines, the icons stand closer */
-@media (max-width: 620px) { #top { gap: 3px; } #top .mark { font-size: 15.5px; line-height: 1.08; text-align: left; } #top .mark br { display: inline; } #count { font-size: 13.5px; font-stretch: 80%; } #count i { display: none; } #top .round { width: clamp(30px, 9.4vw, 38px); flex: none; } }
-@media (max-width: 350px) { #top { gap: 1px; } #top .mark { font-size: 14px; } #count { font-size: 12.5px; } }
+/* on a phone the count stands below the name, and both keep one line. The name is also the way back to the cover: a finger may touch the count too */
+@media (max-width: 739px) { #top { --i: clamp(31px, 9.4vw, 40px); display: grid; grid-template-columns: 1fr repeat(4, var(--i)); grid-template-rows: auto auto; align-content: center; gap: 4px 0; } #top .mark { position: relative; justify-self: start; font-size: min(17px, (100vw - 28px - 4 * var(--i)) / 14.6); } #top .mark::after { content: ""; position: absolute; inset: -14px 0 -26px -14px; } #count { grid-area: 2 / 1; margin: 0; font-size: min(13.5px, 3.8vw); line-height: 1.1; } #top .round { grid-row: 1 / 3; width: var(--i); } }
 #on { position: absolute; top: 4px; right: 11px; min-width: 17px; height: 17px; border-radius: 9px; background: var(--hot); color: #fff; font: 700 11px/17px var(--text); text-align: center; }
 
 /* the bar of the catalogue: how it looks on the left, what is chosen on the right, with the selector for symmetry above it */
