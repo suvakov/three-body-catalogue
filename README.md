@@ -1,8 +1,10 @@
 # Three-Body Catalogue
 
-**Publication**
-
-- "A catalogue of over a million periodic orbits of the planar three-body problem", Milovan Šuvakov, arXiv, in preparation
+<p align="center">
+<b>Paper</b><br>
+"A catalogue of over a million periodic orbits of the planar three-body problem", Milovan Šuvakov<br>
+<a href="https://arxiv.org/abs/2612.44942">https://arxiv.org/abs/2612.44942</a>
+</p>
 
 <p align="center">
 <b>Web catalogue</b><br>
@@ -165,4 +167,4 @@ Units: G = 1, all masses 1, energy E = −1. The centre of mass rests at the ori
 
 Data: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Programs: MIT. See [`LICENSE`](LICENSE).
 
-Please cite the catalogue with its address, https://suvakov.github.io/three-body-catalogue/. For orbits published before, please also cite their first publication, given in `reference`.
+Please cite the paper, M. Šuvakov, "A catalogue of over a million periodic orbits of the planar three-body problem", [arXiv:2612.44942](https://arxiv.org/abs/2612.44942), and the web catalogue, https://suvakov.github.io/three-body-catalogue/. For orbits published before, please also cite their first publication, given in `reference`.

@@ -61,7 +61,10 @@ svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColo
 :is(#dock, .dock) button { position: relative; width: 64px; border-radius: 13px; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 11px; line-height: 1.2; font-stretch: 85%; touch-action: manipulation; }
 :is(#dock, .dock) button:hover { background: #ffffff17; } :is(#dock, .dock) button.on { background: var(--onbar); color: #1d1a16; }
 :is(#dock, .dock) button:disabled { opacity: .35; cursor: default; }
-.dock button[data-do=prev], .dock button[data-do=next] { width: 44px; } @media (max-width: 420px) { #dock { width: calc(100vw - 20px); } #dock .set { flex: 1; } #dock .set button { width: auto; min-width: 0; } #top { gap: 5px; } #top .mark { font-size: 15.5px; line-height: 1.08; text-align: left; } #top .mark br { display: inline; } #count { font-size: 13.5px; font-stretch: 80%; } #count i { display: none; } #top .round { width: 38px; flex: none; } }
+.dock button[data-do=prev], .dock button[data-do=next] { width: 44px; } @media (max-width: 420px) { #dock { width: calc(100vw - 20px); } #dock .set { flex: 1; } #dock .set button { width: auto; min-width: 0; } }
+/* four icons and the count on a phone: the name takes two lines, the icons stand closer */
+@media (max-width: 620px) { #top { gap: 3px; } #top .mark { font-size: 15.5px; line-height: 1.08; text-align: left; } #top .mark br { display: inline; } #count { font-size: 13.5px; font-stretch: 80%; } #count i { display: none; } #top .round { width: clamp(30px, 9.4vw, 38px); flex: none; } }
+@media (max-width: 350px) { #top { gap: 1px; } #top .mark { font-size: 14px; } #count { font-size: 12.5px; } }
 #on { position: absolute; top: 4px; right: 11px; min-width: 17px; height: 17px; border-radius: 9px; background: var(--hot); color: #fff; font: 700 11px/17px var(--text); text-align: center; }
 
 /* the bar of the catalogue: how it looks on the left, what is chosen on the right, with the selector for symmetry above it */
