@@ -8,7 +8,9 @@ const ALL = 1578139, OLD = index.references.reduce((a, r) => a + (r[3] || 0), 0)
 
 // ---------- cover: one orbit drawn by light, where the Earth was. Its numbers come with the index, so it is there before the catalogue.
 // Another one every day, from midnight where the visitor is. It is only to look at: the ways on are "Open" and scrolling
-const lead = index.cover[Math.floor((Date.now() / 6e4 - new Date().getTimezoneOffset()) / 1440) % index.cover.length], sky = new Player(null, $("sky"), {});
+// One of them can stay for some days: its name, and the day (year, month - 1, day) on which the others go on
+const [held, until] = ["20.3934p1-D1c-30", new Date(2027, 0, 4)], today = Math.floor((Date.now() / 6e4 - new Date().getTimezoneOffset()) / 1440);
+const lead = Date.now() < until && index.cover.find(o => o.id === held) || index.cover[today % index.cover.length], sky = new Player(null, $("sky"), {});
 sky.cover = $("cover").querySelector(".foot"); sky.load(trace(lead, 8), null, lead.n, "night"); document.fonts?.ready.then(() => sky.fit());
 // It is lifted like a sheet, and below it the catalogue comes up. front: it lies there, and the page itself does not scroll. Lifted a little it falls back, from a
 // fifth of the height on it goes up. Then the catalogue scrolls alone, and only the name at the top brings the cover back
